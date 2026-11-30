@@ -438,6 +438,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .ewin{margin-top:10px;background:#eef9f1;border:1px solid #bfe5cb;border-radius:10px;padding:12px 14px;font-size:14.5px;line-height:1.55;color:#14532d}.ewin p{margin:0 0 8px}
 .ewmore{background:#1f5fd6;border-color:#1f5fd6;margin-top:2px}
 
+.kpub{border-top:1px solid var(--line2);padding-top:10px;display:flex;flex-direction:column;gap:10px}.kpubf{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 14px;background:#f7f9fc;border:1px solid var(--line2);border-radius:10px;padding:10px 12px}
+.kpubf .kchk{grid-column:1/-1}.kpubb{font-size:11.5px;color:#2e7d4f;background:#eaf6ee;border-radius:99px;padding:1px 7px;margin-left:4px;white-space:nowrap}
+@media(max-width:720px){.kpubf{grid-template-columns:1fr}}
 /* kalendarz */
 .kbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
 .knav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.knav h2{margin:0 6px;font-size:22px;min-width:190px;text-align:center}
@@ -806,6 +809,7 @@ function todayStr(off){var d=new Date();d.setDate(d.getDate()+(off||0));return d
 /* ================== ROUTER ================== */
 function route(scroll){
   clearInterval(ui.timer); ui.lock=false;
+  if(S.ready&&!KOGL.t&&S.config){KOGL.t=1;kalOglLoad(false)}
   if(scroll) window.scrollTo(0,0);
   updateNav();
   var h=curHash();
@@ -1450,6 +1454,34 @@ function wychowawcaView(){
 function wyLock(){secClear();WY.dane=null;WY.konto=null;WY.listy=[];WY.konta=[];WY.lista=null;WY.charts.forEach(function(c){try{c.destroy()}catch(e){}});WY.charts=[];if(location.hash==="#wychowawca")wychowawcaView()}
 
 
+
+/* ogłoszenia publikowane z kalendarza (pobierane bez hasła z arkusza Google) */
+var KOGL={lista:[],t:0,p:null};
+function kalOglReset(){KOGL.t=0;try{sessionStorage.removeItem("pz-kogl")}catch(e){}kalOglLoad(true)}
+function kalOglMap(L){
+  var dzis=kalDs(new Date()),out=[];
+  (L||[]).forEach(function(e){
+    var st=e.d;if(e.pow){var w=kalWyst(e,kalAdd(dzis,-7),kalAdd(dzis,400)),nx=w.filter(function(x){return kalAdd(x,e.d2?kalDiff(e.d,e.d2):0)>=dzis})[0];st=nx||w[w.length-1]||e.d}
+    var ko=e.d2?kalAdd(st,kalDiff(e.d,e.d2)):"",info=[];
+    if(ko)info.push("do "+fmtDate(ko).d+" "+fmtDate(ko).m);
+    if(e.od)info.push("🕒 "+e.od+(e["do"]?"–"+e["do"]:""));
+    if(e.m)info.push("📍 "+e.m);
+    if(e.pow)info.push("↻ "+{tydz:"co tydzień",mies:"co miesiąc",rok:"co rok"}[e.pow]);
+    out.push({id:"kal_"+e.id,data:st,tytul:e.t,tekst:(info.length?info.join(" · ")+(e.opis?"\n":""):"")+(e.opis||""),rodzaj:e.pr||"wydarzenie",kierunek:e.pk||"",klasa:e.pkl||"",wazne:!!e.pw,link:"",kal:1});
+  });
+  return out;
+}
+function kalOglLoad(force){
+  var url=S.config&&S.config.egzaminUrl;if(!url)return;
+  if(!force){try{var c=JSON.parse(sessionStorage.getItem("pz-kogl")||"null");if(c&&Date.now()-c.t<300000){KOGL.lista=kalOglMap(c.l);return}}catch(e){}}
+  if(KOGL.p)return;
+  KOGL.p=fetch(url+"?akcja=ogloszenia").then(function(r){return r.json()}).then(function(r){
+    KOGL.p=null;if(!r||!r.ok||!Array.isArray(r.ogl))return;
+    try{sessionStorage.setItem("pz-kogl",JSON.stringify({t:Date.now(),l:r.ogl}))}catch(e){}
+    var prev=JSON.stringify(KOGL.lista);KOGL.lista=kalOglMap(r.ogl);
+    var h=curHash();if(JSON.stringify(KOGL.lista)!==prev&&(h===""||h==="start"||h.indexOf("k-")===0)&&!($("#q")&&$("#q").value.trim()))route(false);
+  }).catch(function(){KOGL.p=null});
+}
 /* ---------- kalendarz (logowanie jak w panelu wychowawcy, osobny dla każdego konta) ---------- */
 var KAL={wyd:[],konto:null,y:0,m:0,widok:"",edit:null};
 var KAL_KAT=[["szkola","Szkoła","#33689e"],["lekcja","Lekcje / zajęcia","#19829a"],["zebranie","Zebranie / rada","#7a4fb5"],["egzamin","Egzamin / sprawdzian","#c2462f"],["wycieczka","Wycieczka / wyjazd","#2e7d4f"],["konkurs","Konkurs / wydarzenie","#d9822b"],["dyzur","Dyżur","#5b6b8c"],["prywatne","Prywatne","#8a6d3b"],["inne","Inne","#111a2e"]];
@@ -1498,7 +1530,7 @@ function kalendarzView(){
   hero(false);secClear();KAL.wyd=[];KAL.konto=null;
   var t=new Date();KAL.y=t.getFullYear();KAL.m=t.getMonth();KAL.widok=window.innerWidth<720?"lista":"miesiac";
   app().innerHTML=crumb([["Kalendarz"]])+'<div class="subhead" style="--c:#33689e"><div class="ico">'+KAL_ICO+'</div><div class="grow"><h1>Kalendarz</h1><p>Prywatny kalendarz wydarzeń. Dostęp tylko po zalogowaniu – każde konto ma swój kalendarz, wydarzenia zapisują się w arkuszu Google.</p></div></div>'+
-   (S.config.egzaminUrl?'<div class="toolbar ktool noprint"><input type="text" id="kal-l" placeholder="Login (konto główne: puste)" autocomplete="username" autocapitalize="off" maxlength="30" style="max-width:220px"><input type="password" id="kal-h" placeholder="Hasło" autocomplete="off" style="max-width:240px"><button class="btn" id="kal-go">Otwórz kalendarz</button><span class="status" id="kal-st"></span></div>'+secBar("kal-sec","Kalendarz otwarty").replace('class="secbar','style="display:none" class="secbar')+'<div id="kal-out"></div>':'<div class="empty">Kalendarz nie jest połączony z arkuszem Google.</div>');
+   (S.config.egzaminUrl?'<div class="toolbar wtool ktool noprint"><input type="text" id="kal-l" placeholder="Login (konto główne: puste)" autocomplete="username" autocapitalize="off" maxlength="30" style="width:250px;max-width:100%"><input type="password" id="kal-h" placeholder="Hasło" autocomplete="off" style="max-width:240px"><button class="btn" id="kal-go">Otwórz kalendarz</button><span class="status" id="kal-st"></span></div>'+secBar("kal-sec","Kalendarz otwarty").replace('class="secbar','style="display:none" class="secbar')+'<div id="kal-out"></div>':'<div class="empty">Kalendarz nie jest połączony z arkuszem Google.</div>');
   var go=$("#kal-go");if(!go)return;
   go.onclick=function(){
     var h=$("#kal-h").value,lg=$("#kal-l").value.trim().toLowerCase();if(!h)return setStatus($("#kal-st"),"Wpisz hasło.",false);
@@ -1518,7 +1550,7 @@ function kalRender(){
   var out=$("#kal-out");if(!out||!KAL.konto)return;
   var dzis=kalDs(new Date()),y=KAL.y,m=KAL.m,first=new Date(y,m,1),off=(first.getDay()+6)%7,start=kalDs(new Date(y,m,1-off)),dim=new Date(y,m+1,0).getDate(),tyg=Math.ceil((off+dim)/7),end=kalAdd(start,tyg*7-1);
   var sw={};[y-1,y,y+1].forEach(function(r){var o=kalSwieta(r);for(var k in o)sw[k]=o[k]});
-  var bar='<div class="kbar"><div class="knav"><button class="btn ghost sm" id="k-prev" aria-label="Poprzedni miesiąc">‹</button><h2>'+KAL_MIES[m]+' '+y+'</h2><button class="btn ghost sm" id="k-next" aria-label="Następny miesiąc">›</button><button class="btn ghost sm" id="k-dzis">Dziś</button></div>'+
+  var bar='<div class="kbar"><div class="knav"><button class="btn ghost sm" id="k-prev" aria-label="Poprzedni miesiąc">‹</button><h2>'+KAL_MIES[m].charAt(0).toUpperCase()+KAL_MIES[m].slice(1)+' '+y+'</h2><button class="btn ghost sm" id="k-next" aria-label="Następny miesiąc">›</button><button class="btn ghost sm" id="k-dzis">Dziś</button></div>'+
     '<div class="knav"><div class="tabs" style="--c:#33689e;margin:0;padding:3px"><!--seg--><button data-kw="miesiac" class="'+(KAL.widok==="miesiac"?"on":"")+'">Miesiąc</button><button data-kw="lista" class="'+(KAL.widok==="lista"?"on":"")+'">Lista</button></div><button class="btn sm" id="k-add">+ Dodaj wydarzenie</button></div></div>';
   var html=bar;
   if(KAL.widok==="miesiac"){
@@ -1527,7 +1559,7 @@ function kalRender(){
     for(var i=0;i<tyg*7;i++){
       var day=kalAdd(start,i),d=kalPd(day),inm=d.getMonth()===m,L=M[day]||[],cls="kday"+(inm?"":" out")+(day===dzis?" today":"")+(i%7>4||sw[day]?" we":"");
       html+='<div class="'+cls+'" data-kday="'+day+'"><div class="kdn"><span>'+d.getDate()+'</span>'+(sw[day]?'<em title="'+esc(sw[day])+'">'+esc(sw[day])+'</em>':'')+'</div>'+
-        L.slice(0,4).map(function(x){var k=kalKat(x.e.kat);return '<button class="kev'+(x.e.od?"":" all")+(x.len&&!x.first?" cont":"")+'" style="--k:'+k[2]+'" data-kev="'+x.e.id+'" data-kst="'+x.st+'" title="'+esc(x.e.t+" · "+kalGodz(x.e))+'">'+(x.e.od&&x.first?'<b>'+x.e.od+'</b> ':'')+esc(x.e.t)+'</button>'}).join("")+
+        L.slice(0,4).map(function(x){var k=kalKat(x.e.kat);return '<button class="kev'+(x.e.od?"":" all")+(x.len&&!x.first?" cont":"")+'" style="--k:'+k[2]+'" data-kev="'+x.e.id+'" data-kst="'+x.st+'" title="'+esc(x.e.t+" · "+kalGodz(x.e))+'">'+(x.e.pub?'📢 ':'')+(x.e.od&&x.first?'<b>'+x.e.od+'</b> ':'')+esc(x.e.t)+'</button>'}).join("")+
         (L.length>4?'<button class="kmore" data-kday2="'+day+'">+'+(L.length-4)+' więcej</button>':'')+'</div>';
     }
     html+='</div>';
@@ -1535,7 +1567,7 @@ function kalRender(){
   var od=KAL.widok==="lista"?kalDs(new Date(y,m,1)):dzis,dd=KAL.widok==="lista"?kalDs(new Date(y,m+1,0)):kalAdd(dzis,30),M2=kalMapa(od,dd),dni=Object.keys(M2).sort();
   html+='<div class="panel klist"><h3>'+(KAL.widok==="lista"?"Wydarzenia – "+KAL_MIES[m]+" "+y:"Najbliższe 30 dni")+'</h3>'+(dni.length?dni.map(function(day){
       return '<div class="kli"><div class="klid'+(day===dzis?" today":"")+'">'+esc(kalDzienTxt(day))+(day===dzis?' · <b>dziś</b>':'')+(sw[day]?' · <span class="ksw">'+esc(sw[day])+'</span>':'')+'</div>'+M2[day].map(function(x){var k=kalKat(x.e.kat);
-        return '<button class="klie" style="--k:'+k[2]+'" data-kev="'+x.e.id+'" data-kst="'+x.st+'"><span class="kdot"></span><span class="kt">'+esc(kalGodz(x.e))+'</span><span class="kn"><b>'+esc(x.e.t)+'</b>'+(x.len?' <span class="note">(dzień '+(kalDiff(x.st,day)+1)+'/'+(x.len+1)+')</span>':'')+(x.e.m?'<span class="note"> · '+esc(x.e.m)+'</span>':'')+(x.e.pow?' <span class="note">↻</span>':'')+'</span><span class="kk">'+esc(k[1])+'</span></button>'}).join("")+'</div>'}).join(""):'<p class="note" style="margin:0">Brak wydarzeń w tym okresie.</p>')+'</div>';
+        return '<button class="klie" style="--k:'+k[2]+'" data-kev="'+x.e.id+'" data-kst="'+x.st+'"><span class="kdot"></span><span class="kt">'+esc(kalGodz(x.e))+'</span><span class="kn"><b>'+esc(x.e.t)+'</b>'+(x.len?' <span class="note">(dzień '+(kalDiff(x.st,day)+1)+'/'+(x.len+1)+')</span>':'')+(x.e.m?'<span class="note"> · '+esc(x.e.m)+'</span>':'')+(x.e.pow?' <span class="note">↻</span>':'')+(x.e.pub?' <span class="kpubb">📢 na stronie</span>':'')+'</span><span class="kk">'+esc(k[1])+'</span></button>'}).join("")+'</div>'}).join(""):'<p class="note" style="margin:0">Brak wydarzeń w tym okresie.</p>')+'</div>';
   html+='<div class="toolbar noprint" style="margin-top:14px"><button class="btn ghost sm" id="k-ics">⬇ Pobierz kalendarz (.ics)</button><span class="note">Plik .ics zaimportujesz do Google Calendar, Outlooka lub telefonu.</span></div>';
   out.innerHTML=html;
   $("#k-prev").onclick=function(){KAL.m--;if(KAL.m<0){KAL.m=11;KAL.y--}kalRender()};
@@ -1570,25 +1602,35 @@ function kalForm(e,day){
     '<label class="kft">Do godziny<input type="time" id="kf-do" value="'+esc(e["do"])+'"></label>'+
     '<label>Powtarzaj<select id="kf-p"><option value="">nie powtarzaj</option><option value="tydz"'+(e.pow==="tydz"?" selected":"")+'>co tydzień</option><option value="mies"'+(e.pow==="mies"?" selected":"")+'>co miesiąc</option><option value="rok"'+(e.pow==="rok"?" selected":"")+'>co rok</option></select></label>'+
     '<label class="kfp"><span>Powtarzaj do <span class="note">(puste = bez końca)</span></span><input type="date" id="kf-pdo" value="'+esc(e.pdo)+'"></label>'+
-    '<label class="kfw">Opis / notatki<textarea id="kf-o" rows="4" maxlength="4000">'+esc(e.opis)+'</textarea></label></div>'+
+    '<label class="kfw">Opis / notatki<textarea id="kf-o" rows="4" maxlength="4000">'+esc(e.opis)+'</textarea></label>'+
+    '<div class="kfw kpub"><label class="kchk"><input type="checkbox" id="kf-pub"'+(e.pub?" checked":"")+'> 📢 Ogłoś na stronie <span class="note">(Tablica ogłoszeń – widoczne dla wszystkich)</span></label>'+
+    '<div class="kpubf"><label>Rodzaj<select id="kf-pr">'+Object.keys(RODZAJE).map(function(r){return '<option value="'+r+'"'+((e.pr||"wydarzenie")===r?" selected":"")+'>'+RODZAJE[r]+'</option>'}).join("")+'</select></label>'+
+    '<label>Dla kogo<select id="kf-pk"><option value="">wszystkie kierunki</option>'+(S.config.kierunki||[]).map(function(k){return '<option value="'+esc(k.id)+'"'+(e.pk===k.id?" selected":"")+'>'+esc(k.nazwa)+'</option>'}).join("")+'</select></label>'+
+    '<label>Klasa<select id="kf-pkl"></select></label>'+
+    '<label class="kchk"><input type="checkbox" id="kf-pw"'+(e.pw?" checked":"")+'> ★ Ważne (przypięte na górze)</label>'+
+    '<p class="note kfw" style="margin:0">Na stronie pojawi się tytuł, data, godzina, miejsce i opis. Nie wpisuj danych uczniów.</p></div></div></div>'+
     '<div class="toolbar" style="margin-top:14px"><button class="btn" id="kf-s">Zapisz</button><button class="btn ghost" id="kf-x">Anuluj</button>'+(nowe?'':'<button class="btn ghost danger-l" id="kf-u" style="margin-left:auto">Usuń</button>')+'<span class="status" id="kf-st"></span></div>');
   var sync=function(){var c=$("#kf-c").checked;o.querySelectorAll(".kft").forEach(function(l){l.style.display=c?"none":""});o.querySelector(".kfp").style.display=$("#kf-p").value?"":"none"};
+  var klasy=function(){var k=kier($("#kf-pk").value),n=k?klasyOf(k).length:0,v=$("#kf-pkl").value||e.pkl||"";$("#kf-pkl").innerHTML='<option value="">'+(k?"wszystkie klasy":"—")+'</option>'+Array.from({length:n},function(_,i){return '<option value="'+(i+1)+'"'+(String(i+1)===String(v)?" selected":"")+'>klasa '+(i+1)+'</option>'}).join("");$("#kf-pkl").disabled=!k};
+  var syncPub=function(){o.querySelector(".kpubf").style.display=$("#kf-pub").checked?"":"none"};
+  $("#kf-pk").onchange=klasy;klasy();$("#kf-pub").onchange=syncPub;syncPub();
   $("#kf-c").onchange=sync;$("#kf-p").onchange=sync;sync();setTimeout(function(){$("#kf-t").focus()},30);
   $("#kf-x").onclick=function(){o.remove()};
   $("#kf-s").onclick=function(){
-    var w={id:e.id||(Date.now().toString(36)+Math.random().toString(36).slice(2,7)),t:$("#kf-t").value.trim(),d:$("#kf-d").value,d2:$("#kf-d2").value,kat:$("#kf-k").value,m:$("#kf-m").value.trim(),opis:$("#kf-o").value.trim(),pow:$("#kf-p").value,pdo:$("#kf-p").value?$("#kf-pdo").value:""};
+    var w={id:e.id||(Date.now().toString(36)+Math.random().toString(36).slice(2,7)),t:$("#kf-t").value.trim(),d:$("#kf-d").value,d2:$("#kf-d2").value,kat:$("#kf-k").value,m:$("#kf-m").value.trim(),opis:$("#kf-o").value.trim(),pow:$("#kf-p").value,pdo:$("#kf-p").value?$("#kf-pdo").value:"",pub:$("#kf-pub").checked?1:0};
+    if(w.pub){w.pr=$("#kf-pr").value;w.pk=$("#kf-pk").value;w.pkl=w.pk?$("#kf-pkl").value:"";w.pw=$("#kf-pw").checked?1:0}
     if($("#kf-c").checked){w.od="";w["do"]=""}else{w.od=$("#kf-od").value;w["do"]=$("#kf-do").value;if(!w.od)return setStatus($("#kf-st"),"Podaj godzinę albo zaznacz „Cały dzień”.",false)}
     if(!w.t)return setStatus($("#kf-st"),"Wpisz tytuł.",false);if(!w.d)return setStatus($("#kf-st"),"Wybierz datę.",false);
     if(w.d2&&w.d2<w.d)return setStatus($("#kf-st"),"Data końcowa jest wcześniejsza niż początkowa.",false);if(w.d2===w.d)w.d2="";
     if(w.od&&w["do"]&&w["do"]<w.od&&!w.d2)return setStatus($("#kf-st"),"Godzina końca jest wcześniejsza niż początku.",false);
     if(!SEC.h){o.remove();return kalLock()}
     var b=$("#kf-s");b.disabled=true;setStatus($("#kf-st"),"Zapisywanie…");
-    wyApi({akcja:"kalendarz",co:"zapisz",wyd:w}).then(function(r){var z=r.wyd||w;KAL.wyd=KAL.wyd.filter(function(x){return x.id!==z.id}).concat([z]);o.remove();var d=kalPd(z.d);if(nowe){KAL.y=d.getFullYear();KAL.m=d.getMonth()}kalRender()}).catch(function(err){b.disabled=false;setStatus($("#kf-st"),err.message||"Nie udało się zapisać.",false)});
+    wyApi({akcja:"kalendarz",co:"zapisz",wyd:w}).then(function(r){var z=r.wyd||w;KAL.wyd=KAL.wyd.filter(function(x){return x.id!==z.id}).concat([z]);o.remove();kalOglReset();var d=kalPd(z.d);if(nowe){KAL.y=d.getFullYear();KAL.m=d.getMonth()}kalRender()}).catch(function(err){b.disabled=false;setStatus($("#kf-st"),err.message||"Nie udało się zapisać.",false)});
   };
   var u=$("#kf-u");if(u)u.onclick=function(){
     if(!u.dataset.ok){u.dataset.ok=1;u.textContent=e.pow?"Usunąć wszystkie powtórzenia?":"Na pewno usunąć?";u.classList.add("danger");return}
     if(!SEC.h){o.remove();return kalLock()}
-    u.disabled=true;wyApi({akcja:"kalendarz",co:"usun",id:e.id}).then(function(){KAL.wyd=KAL.wyd.filter(function(x){return x.id!==e.id});o.remove();kalRender()}).catch(function(err){u.disabled=false;setStatus($("#kf-st"),err.message||"Nie udało się usunąć.",false)});
+    u.disabled=true;wyApi({akcja:"kalendarz",co:"usun",id:e.id}).then(function(){KAL.wyd=KAL.wyd.filter(function(x){return x.id!==e.id});o.remove();kalOglReset();kalRender()}).catch(function(err){u.disabled=false;setStatus($("#kf-st"),err.message||"Nie udało się usunąć.",false)});
   };
 }
 function kalIcs(){
@@ -1847,7 +1889,7 @@ var ICON_MAIL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 /* --- tablica ogłoszeń --- */
 function oglVisible(o){return !!o.wazne||(o.data||"")>=todayStr(-7)}
 function oglSort(a,b){var pa=a.wazne?1:0,pb=b.wazne?1:0;if(pa!==pb)return pb-pa;var t=todayStr(),fa=(a.data||"")>=t,fb=(b.data||"")>=t;if(fa!==fb)return fa?-1:1;return fa?(a.data||"").localeCompare(b.data||""):(b.data||"").localeCompare(a.data||"")}
-function oglFor(kid,kl){return (S.config.ogloszenia||[]).filter(function(o){if(kid&&o.kierunek&&o.kierunek!==kid)return false;if(kl!=null&&o.klasa&&+o.klasa!==+kl)return false;return true})}
+function oglFor(kid,kl){return (S.config.ogloszenia||[]).concat(KOGL.lista).filter(function(o){if(kid&&o.kierunek&&o.kierunek!==kid)return false;if(kl!=null&&o.klasa&&+o.klasa!==+kl)return false;return true})}
 function oglWhere(o){var k=kier(o.kierunek);return '<span class="pill" style="'+cvar(k)+'">'+esc(k?k.skrot:"Wszystkie kierunki")+(o.klasa?' · klasa '+esc(o.klasa):(k?' · wszystkie klasy':''))+'</span>'}
 function oglItem(o,where){
   var d=fmtDate(o.data),r=RODZAJE[o.rodzaj]?o.rodzaj:"info",past=(o.data||"")<todayStr();

@@ -44,7 +44,7 @@ nav.main a.adm-link.on{background:var(--accent);color:#1a1200}
 .hero .deco{opacity:.9}
 .hero .deco svg{width:100%;height:auto;max-height:300px}
 @media(max-width:860px){.hero{grid-template-columns:1fr}.hero .deco{display:none}}
-@media(max-width:640px){nav.main{width:100%;overflow-x:auto;flex-wrap:nowrap}nav.main a{white-space:nowrap;padding:7px 10px}.hero{padding:18px 0 34px}}
+@media(max-width:640px){nav.main{width:100%;overflow:visible;flex-wrap:wrap}nav.main a{white-space:nowrap;padding:7px 10px}.hero{padding:18px 0 34px}}
 .search{display:flex;max-width:560px;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .search input{flex:1;border:0;padding:14px 16px;font:inherit;color:var(--ink);outline:none;font-size:15.5px}
 .search span{padding:14px 16px;color:var(--muted);font-size:18px}
@@ -442,6 +442,21 @@ footer .wrap{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .kpubf .kchk{grid-column:1/-1}.kpubb{font-size:11.5px;color:#2e7d4f;background:#eaf6ee;border-radius:99px;padding:1px 7px;margin-left:4px;white-space:nowrap}
 @media(max-width:720px){.kpubf{grid-template-columns:1fr}}
 .simframe{display:block;width:100%;height:90vh;border:1px solid var(--line);border-radius:14px;background:#fff}
+nav.main .ndd{position:relative;display:flex}
+nav.main .nddb{font:inherit;font-size:13.5px;color:inherit;background:none;border:0;cursor:pointer;padding:7px 9px;border-radius:9px;opacity:.82;display:flex;align-items:center;gap:5px;white-space:nowrap;transition:background .15s,opacity .15s}
+nav.main .nddb:hover,nav.main .ndd:hover .nddb,nav.main .ndd.open .nddb{opacity:1;background:rgba(255,255,255,.1)}
+nav.main .nddb.on{opacity:1;background:#fff;color:var(--navy);font-weight:600}
+nav.main .nddb svg{transition:transform .15s}nav.main .ndd:hover .nddb svg,nav.main .ndd.open .nddb svg{transform:rotate(180deg)}
+nav.main .nddm{position:absolute;top:100%;left:0;padding-top:8px;min-width:230px;z-index:120;display:none}
+nav.main .nddm::before{content:"";position:absolute;inset:8px 0 0;background:#fff;border-radius:12px;box-shadow:0 14px 40px rgba(10,20,40,.28);border:1px solid var(--line);z-index:-1}
+nav.main .ndd:hover .nddm,nav.main .ndd:focus-within .nddm,nav.main .ndd.open .nddm{display:block}
+nav.main .nddm a{display:flex;align-items:center;gap:10px;color:var(--ink);opacity:1;padding:10px 14px;margin:4px;border-radius:8px;font-size:14px}
+nav.main .nddm a:first-child{margin-top:6px}nav.main .nddm a:last-child{margin-bottom:6px}
+nav.main .nddm a:hover{background:color-mix(in srgb,var(--c) 10%,white)}
+nav.main .nddm a.on{background:color-mix(in srgb,var(--c) 14%,white);color:var(--ink);font-weight:600}
+nav.main .nddm a i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+nav.main .nddm a{white-space:normal}
+@media(max-width:640px){nav.main{position:relative}nav.main .ndd{position:static}nav.main .nddm{left:0;right:0;min-width:0}}
 /* kalendarz */
 .kbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
 .knav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.knav h2{margin:0 6px;font-size:22px;min-width:190px;text-align:center}
@@ -776,7 +791,9 @@ function updateNav(){
   document.title=c.tytul+(c.heroTag?" · "+c.heroTag:"");
   $("#brand").innerHTML=esc(c.tytul)+"<small>"+esc(c.podtytul)+"</small>";
   $("#mark").innerHTML=logoSvg();
-  $("#nav").innerHTML='<a href="#start" class="'+(h==="start"?"on":"")+'">Start</a><a href="#egzaminy" class="'+(h==="egzaminy"||h.indexOf("praktyka")===0||h.indexOf("e-")===0||h.indexOf("p-")===0?"on":"")+'">Egzaminy</a><a href="#symulacje" class="'+(h==="symulacje"||h.indexOf("sym-")===0?"on":"")+'">Symulacje</a><a href="#kontakt" class="'+(h==="kontakt"?"on":"")+'">Kontakt</a>'+c.kierunki.map(function(k){return '<a href="#k-'+k.id+'" class="'+(ak===k.id?"on":"")+'">'+esc(k.skrot)+'</a>'}).join("")+(S.admin?'<a href="#admin" class="adm-link '+(h==="admin"?"on":"")+'">⚙ Panel</a>':"");
+  $("#nav").innerHTML='<a href="#start" class="'+(h==="start"?"on":"")+'">Start</a><div class="ndd'+(ak?" act":"")+'"><button type="button" class="nddb'+(ak?" on":"")+'" aria-haspopup="true" aria-expanded="false">Kierunki<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="nddm" role="menu">'+c.kierunki.map(function(k){return '<a role="menuitem" href="#k-'+k.id+'" class="'+(ak===k.id?"on":"")+'" style="'+cvar(k)+'"><i></i>'+esc(k.nazwa||k.skrot)+'</a>'}).join("")+'</div></div><a href="#egzaminy" class="'+(h==="egzaminy"||h.indexOf("praktyka")===0||h.indexOf("e-")===0||h.indexOf("p-")===0?"on":"")+'">Egzaminy</a><a href="#symulacje" class="'+(h==="symulacje"||h.indexOf("sym-")===0?"on":"")+'">Symulacje</a><a href="#kontakt" class="'+(h==="kontakt"?"on":"")+'">Kontakt</a>'+(S.admin?'<a href="#admin" class="adm-link '+(h==="admin"?"on":"")+'">⚙ Panel</a>':"");
+  var dd=$("#nav .ndd");if(dd){var db=dd.querySelector(".nddb");db.onclick=function(e){e.stopPropagation();var o=dd.classList.toggle("open");db.setAttribute("aria-expanded",o)};dd.querySelectorAll(".nddm a").forEach(function(a){a.onclick=function(){dd.classList.remove("open")}})}
+  if(!window._nddDoc){window._nddDoc=1;document.addEventListener("click",function(e){var d=$("#nav .ndd");if(d&&!d.contains(e.target))d.classList.remove("open")});document.addEventListener("keydown",function(e){if(e.key==="Escape"){var d=$("#nav .ndd");if(d)d.classList.remove("open")}})}
   $("#foot").innerHTML='<span>'+esc(c.stopka)+'</span><span class="flinks"><a class="mono flink" href="#wyniki">🔒 Wyniki egzaminów</a><a class="mono flink" href="#praktyka-wyniki">🔒 Wyniki praktyki</a><a class="mono flink" href="#wychowawca">🔒 Panel wychowawcy</a><a class="mono flink" href="#kalendarz">🔒 Kalendarz</a></span>';
   var b="";
   if(S.mode==="local") b="Tryb lokalny: strona otwarta poza claude.ai — zmiany zapisują się tylko w tej przeglądarce.";

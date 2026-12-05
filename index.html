@@ -1478,7 +1478,8 @@ function wyLock(){secClear();WY.dane=null;WY.konto=null;WY.listy=[];WY.konta=[];
 
 /* ---------- symulacje (osobne strony w repozytorium, osadzane w ramce) ---------- */
 var SYMULACJE=[
-  {id:"pid",nazwa:"Symulator regulatora PID",pill:"Automatyka · regulacja",opis:"Zbiornik z wodą, pompa i regulator PID. Zmieniaj nastawy Kp, Ki, Kd i obserwuj reakcję układu na wykresie. Ćwiczenia i teoria pod symulatorem.",src:"symulator-pid/index.html",kolor:"#079cde"}
+  {id:"pid",nazwa:"Symulator regulatora PID",pill:"Automatyka · regulacja",opis:"Zbiornik z wodą, pompa i regulator PID. Zmieniaj nastawy Kp, Ki, Kd i obserwuj reakcję układu na wykresie. Ćwiczenia i teoria pod symulatorem.",src:"symulator-pid/index.html",kolor:"#079cde"},
+  {id:"przekazniki",nazwa:"Symulator styków, przekaźników i czasówek",pill:"Elektrotechnika · sterowanie stykowe",opis:"Naciskaj przyciski na pulpicie albo na schemacie i patrz, którędy płynie prąd. Styki NO/NC, przekaźniki, przekaźniki czasowe i przebiegi czasowe. Ćwiczenia i teoria pod symulatorem.",src:"symulator-przekazniki/index.html",kolor:"#e07b00",ico:'<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v5M12 17v5"/><path d="M12 7l5 8"/><path d="M8 12h3"/><circle cx="12" cy="17" r="1"/><rect x="4" y="9" width="4" height="6" rx="1"/></svg>'}
 ];
 var ICON_SYM='<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18"/><path d="M4 15c2-6 4-6 6 0s4 6 6 0 3-4 4-4"/><path d="M4 7h4M6 5v4"/><circle cx="18" cy="6" r="2"/></svg>';
 function symSrc(x){return (S.mode==="static"?"":"https://mateuszitstasica-debug.github.io/materialy/")+x.src}
@@ -1492,7 +1493,7 @@ function symView(id){
   var x=SYMULACJE.filter(function(s){return s.id===id})[0];
   if(!x){app().innerHTML=crumb([["Symulacje","symulacje"]])+'<div class="empty">Nie znaleziono symulacji.</div>';return}
   var src=symSrc(x);
-  app().innerHTML=crumb([["Symulacje","symulacje"],[x.nazwa]])+'<div class="subhead" style="--c:'+x.kolor+';margin-bottom:12px"><div class="ico">'+ICON_SYM+'</div><div class="grow"><h1>'+esc(x.nazwa)+'</h1><p>'+esc(x.opis)+'</p></div><a class="btn ghost" href="'+src+'" target="_blank" rel="noopener">Otwórz w nowym oknie ↗</a></div>'+
+  app().innerHTML=crumb([["Symulacje","symulacje"],[x.nazwa]])+'<div class="subhead" style="--c:'+x.kolor+';margin-bottom:12px"><div class="ico">'+(x.ico||ICON_SYM)+'</div><div class="grow"><h1>'+esc(x.nazwa)+'</h1><p>'+esc(x.opis)+'</p></div><a class="btn ghost" href="'+src+'" target="_blank" rel="noopener">Otwórz w nowym oknie ↗</a></div>'+
    '<iframe id="sim-frame" class="simframe" src="'+src+'" title="'+esc(x.nazwa)+'" loading="eager"></iframe>';
   var f=$("#sim-frame");
   f.onload=function(){

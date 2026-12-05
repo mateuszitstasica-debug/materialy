@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Symulator styków, przekaźników i czasówek</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday technical: a lab bench for control-circuit lessons at ZSPM Katowice
+   IDEA the school's own site: navy band with the griffin logo, white page, pale blue panels, print-shop CMYK accents
+   PICTURE a control desk with real-looking buttons, lamps and relays beside its live IEC schematic, current drawn as moving dashes
+   COLOUR ZSPM navy #0f2953, school blue #0254a7, cyan #079cde, magenta #e7017f (current), orange #fb9902 (voltage), panels #f0f5fa
+   TYPE Oswald for titles and readouts + Roboto
+   LAYOUT laptop: band, scenario tabs, desk | schematic, timing chart, explanation; phone: stacked */
+:root{color-scheme:light dark;--navy:#0f2953;--bg:light-dark(#ffffff,#0a1628);--ink:light-dark(#1e293b,#e6eef6);--head:light-dark(#0f2953,#ffffff);--mut:light-dark(#475569,#9fb2c8);--pan:light-dark(#f0f5fa,#11223d);--line:light-dark(#d5e0ec,#22395c);--wire:light-dark(#64748b,#7d90a8);--blue:light-dark(#0254a7,#4f9be8);--cy:light-dark(#079cde,#38b6f0);--cur:light-dark(#e7017f,#ff4fa8);--pot:light-dark(#d97f00,#fb9902);--ok:#12a651}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,2.5vw,32px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--navy);color:#fff;padding-block:16px;border-bottom:4px solid #079cde}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.brand{display:flex;align-items:center;gap:18px}
+.brand img{height:64px;width:auto;filter:brightness(0) invert(1);flex:none}
+h1{font:700 clamp(28px,3.6vw,42px)/1.05 Oswald,"Arial Narrow",sans-serif;letter-spacing:-.01em;margin:0}
+header p{margin:2px 0 0;opacity:.9;font-size:15px}
+.run{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select{font:600 16px Roboto,sans-serif;min-height:44px;border-radius:8px;cursor:pointer}
+.run button{background:#fff;color:var(--navy);border:0;padding:0 16px}
+.run button[aria-pressed=true]{background:#e7017f;color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--cur);outline-offset:2px}
+footer{background:var(--navy);color:#c9d6e8;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+h2{font:700 24px/1.1 Oswald,"Arial Narrow",sans-serif;margin:0 0 10px;color:var(--head)}
+h3{font:600 19px/1.2 Oswald,"Arial Narrow",sans-serif;margin:16px 0 8px;color:var(--head)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.tabs button{background:var(--pan);color:var(--ink);border:1px solid var(--line);padding:0 14px}
+.tabs button:hover{border-color:var(--blue)}
+.tabs button[aria-selected=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.tabs b{font-family:Oswald,sans-serif;margin-right:6px;opacity:.75}
+.sub{margin:4px 0 16px;color:var(--mut);max-width:80ch}
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
+.pan{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.bench{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.dev{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.dev.wide{grid-column:span 2}
+.dev h4{margin:0;font:600 17px Oswald,sans-serif;color:var(--head)}
+.dev h4 small{font:400 13px Roboto,sans-serif;color:var(--mut);display:block}
+.dev .st{font-size:13px;color:var(--mut);line-height:1.35}
+.dev .st b{color:var(--ink)}
+.dev .st .on{color:var(--cur)}
+.pb{width:84px;height:84px;border-radius:50%;border:8px solid #9aa6b2;background:radial-gradient(circle at 35% 30%,#ffffff88,transparent 45%),var(--c);box-shadow:0 5px 0 #0004,inset 0 -6px 10px #0003;color:#fff;font:700 13px Oswald,sans-serif;letter-spacing:.04em;transition:transform .06s,box-shadow .06s;touch-action:none;user-select:none;-webkit-user-select:none}
+.pb[aria-pressed=true]{transform:translateY(4px) scale(.96);box-shadow:0 1px 0 #0004,inset 0 4px 10px #0006}
+.pb.green{--c:#1a9e4b}.pb.red{--c:#d1112b}.pb.black{--c:#2b3340}.pb.white{--c:#e9eef3;color:#1e293b}.pb.blue{--c:#0254a7}
+.lamp{width:64px;height:64px;border-radius:50%;border:6px solid #9aa6b2;background:radial-gradient(circle at 35% 30%,#ffffff55,transparent 50%),color-mix(in srgb,var(--c) 30%,#3a4250);transition:background .08s,box-shadow .08s}
+.lamp.on{background:radial-gradient(circle at 35% 30%,#fff,transparent 55%),var(--c);box-shadow:0 0 22px 6px color-mix(in srgb,var(--c) 70%,transparent)}
+.lamp.green{--c:#22c55e}.lamp.red{--c:#ef2b3c}.lamp.yellow{--c:#fbbf24}.lamp.white{--c:#f1f5f9}.lamp.blue{--c:#38b6f0}
+.motor svg{width:84px;height:84px}
+.motor .rot{transform-origin:50px 50px;transform-box:view-box}
+.motor.on .rot{animation:spin .7s linear infinite}
+.motor.on.rev .rot{animation-direction:reverse}
+.motor.short .ring{stroke:var(--cur)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rel svg{width:100%;max-width:220px;height:auto}
+.rel .arm,.rel .mov{transition:transform .07s;transform-box:view-box}
+.leds{display:flex;gap:14px;font-size:12px;color:var(--mut)}
+.leds i{display:inline-block;width:12px;height:12px;border-radius:50%;background:#59636f;vertical-align:-2px;margin-right:4px}
+.leds i.g.on{background:#22c55e;box-shadow:0 0 8px #22c55e}.leds i.y.on{background:#fbbf24;box-shadow:0 0 8px #fbbf24}
+.bar{width:100%;height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--cy)}
+.tread{font:700 22px Oswald,sans-serif;color:var(--head)}
+.dev select{width:100%;background:var(--pan);color:var(--ink);border:1px solid var(--line);padding:0 8px;font-size:14px;min-height:40px}
+.dev label{font-size:13px;color:var(--mut);width:100%;text-align:left}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--blue);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--blue)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--blue);border:3px solid var(--bg)}
+.warn{display:none;background:#81002b;color:#fff;font-weight:700;border-radius:8px;padding:8px 12px;margin-top:12px}
+.warn.show{display:block}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.opts:empty{display:none}
+.opts button{background:var(--bg);color:var(--ink);border:1px dashed var(--pot);padding:0 12px;font-size:14px}
+.opts button[aria-pressed=true]{background:var(--pot);color:#1e293b;border-style:solid}
+.sch{overflow-x:auto}
+.sch svg{display:block;width:100%;height:auto;min-width:min(100%,420px);margin:0 auto}
+.sch svg text{font-family:Roboto,sans-serif;fill:var(--ink)}
+.sch .dl{font:700 15px Oswald,sans-serif;fill:var(--head)}
+.sch .tn{font-size:10.5px;fill:var(--mut)}
+.sch .rl{font:600 13px Oswald,sans-serif}
+.w{stroke:var(--wire);stroke-width:2.2;fill:none;stroke-linecap:round}
+.w.pot{stroke:var(--pot);stroke-width:3}
+.w.cur{stroke:var(--cur);stroke-width:4;stroke-dasharray:9 6;animation:flow .55s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-15}}
+.blade{stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;transition:transform .07s;transform-box:view-box}
+.blade.cur{stroke:var(--cur);stroke-width:3.6}.blade.pot{stroke:var(--pot)}
+.act{stroke:var(--ink);stroke-width:1.6;fill:none;stroke-dasharray:4 3;transition:transform .07s}
+.acth{stroke:var(--ink);stroke-width:2.4;fill:none;transition:transform .07s}
+.hit{fill:transparent;cursor:pointer;touch-action:none}
+.hit:hover+g .acth,.hit:hover+g .act{stroke:var(--cy)}
+.coil{fill:var(--bg);stroke:var(--ink);stroke-width:2.2;transition:fill .08s}
+.coil.cur{fill:color-mix(in srgb,var(--cur) 30%,var(--bg));stroke:var(--cur)}
+.lmp{fill:var(--bg);stroke:var(--ink);stroke-width:2.2}
+.lmp.cur{fill:#fbbf24;stroke:var(--cur)}
+.sym{stroke:var(--ink);stroke-width:2;fill:none}
+.tbox{fill:var(--ink)}
+.fault{stroke:#d1112b;stroke-width:3.5;stroke-linecap:round}
+.rail{stroke-width:5}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:22px;height:4px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.chart{margin-top:20px}
+.chart .fig{position:relative;height:290px}
+.zbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}
+.zbar button{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:0 12px;min-width:44px}
+.zbar button:hover{border-color:var(--blue)}
+.zbar .tog[aria-pressed=true]{background:#81002b;color:#fff;border-color:#81002b}
+#cLbl{font:700 18px Oswald,sans-serif;padding:0 6px;white-space:nowrap;color:var(--head)}
+.chart canvas{cursor:crosshair;touch-action:pan-y}
+.chart canvas{position:absolute;inset:0;width:100%;height:100%}
+.now{margin-top:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.stat{font-weight:700;padding:8px 12px;border-radius:8px;margin:0 0 8px;border-left:5px solid var(--cy);background:var(--bg)}
+.stat.ok{border-color:var(--ok)}.stat.warn2{border-color:#fb9902}.stat.bad{border-color:var(--cur)}
+.why{margin:0;padding-left:18px;font-size:15px;line-height:1.5}
+.why li{margin-bottom:5px}
+.block{margin-top:36px}
+.sec{font-size:clamp(26px,3vw,34px);margin-bottom:6px}
+.lead{margin:0 0 14px;color:var(--mut);max-width:72ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
+.card{display:flex;flex-direction:column}
+.card h3{display:flex;gap:10px;align-items:center;margin-top:0}
+.num{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;font:700 16px Oswald,sans-serif}
+.card ol{padding-left:20px;margin:0 0 8px;font-size:15px}
+.q{font-size:15px;margin:0 0 8px}
+details{margin:0 0 12px;font-size:15px}
+summary{cursor:pointer;font-weight:700;color:var(--cy);min-height:32px}
+.card .go{margin-top:auto;background:var(--blue);color:#fff;border:0;padding:0 16px;align-self:flex-start}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.tcard{border-top:5px solid var(--blue)}.tcard.m{border-top-color:var(--cur)}.tcard.o{border-top-color:var(--pot)}
+.tcard h3,.duo h3{margin-top:0}
+.tcard p,.duo p,.duo li{font-size:15px}
+.tcard p{margin:0 0 8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--head);font-family:Oswald,sans-serif;font-weight:600;font-size:15px}
+.gl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:0;font-size:15px}
+.gl dt{font-weight:700;color:var(--head)}.gl dd{margin:0}
+.tsvg{width:100%;height:auto;display:block;margin:4px 0 8px}
+.tsvg text{font:12px Roboto,sans-serif;fill:var(--mut)}
+@media(max-width:960px){.main,.trio,.duo{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.brand img{height:48px}.brand{gap:12px}.gl{grid-template-columns:minmax(0,1fr)}.gl dd{margin-bottom:6px}.dev.wide{grid-column:auto}.bench{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+@media(prefers-reduced-motion:reduce){.w.cur{animation:none}.motor.on .rot{animation:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="brand"><img src="data:image/png;base64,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" alt="Logo ZSPM Katowice"><div><h1>Styki, przekaźniki i czasówki</h1><p>Naciskaj przyciski na pulpicie albo na schemacie i patrz, którędy płynie prąd.</p></div></div>
+  <div class="run">
+    <button id="latch" aria-pressed="false" title="Kliknięcie przełącza przycisk zamiast przytrzymywania">Przyciski z zatrzaskiem</button>
+    <button id="reset">Reset</button>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Wybierz układ"></nav>
+  <p class="sub" id="sub"></p>
+  <section class="main">
+    <div class="pan">
+      <h2>Pulpit i aparaty</h2>
+      <div class="bench" id="bench"></div>
+      <div class="warn" id="warn"></div>
+      <div class="opts" id="opts" aria-label="Usterki i przeróbki układu"></div>
+    </div>
+    <div class="pan">
+      <h2>Schemat sterowania</h2>
+      <div class="sch" id="sch"></div>
+      <div class="legend">
+        <span><i style="background:var(--cur)"></i>płynie prąd</span>
+        <span><i style="background:var(--pot)"></i>pod napięciem, ale prąd nie płynie</span>
+        <span><i style="background:var(--wire)"></i>bez napięcia</span>
+      </div>
+      <p class="hint">Schemat zawsze rysuje się w stanie spoczynku. Tu symbole ruszają się na żywo. Przytrzymaj symbol przycisku (lub kliknij, gdy włączony jest zatrzask), aby go nacisnąć.</p>
+    </div>
+  </section>
+
+  <section class="pan chart">
+    <h2>Przebiegi czasowe</h2>
+    <div class="zbar">
+      <button id="cPause" class="tog" aria-pressed="false">Zatrzymaj wykres</button>
+      <button id="cOut" aria-label="Oddal">−</button><button id="cIn" aria-label="Przybliż">+</button>
+      <span id="cLbl">Okno: 20 s</span>
+      <button id="cLive">Na żywo</button><button id="cClr">Usuń znacznik</button>
+    </div>
+    <div class="fig"><canvas id="cv" aria-label="Wykres stanów elementów w czasie"></canvas></div>
+    <p class="hint">Oś czasu liczy sekundy od wybrania układu. Stan 1 oznacza: przycisk wciśnięty, cewka zasilona, zestyk zwarty, odbiornik pracuje. Zatrzymaj wykres, żeby go spokojnie przeanalizować (symulacja działa dalej). Przeciąganie przesuwa w czasie, kółko myszy przybliża. Najedź na wykres, żeby odczytać czas i stany. Kliknij, żeby postawić znacznik, a potem najedź na inne zbocze: zobaczysz Δt, np. czas T czasówki.</p>
+  </section>
+
+  <section class="pan now">
+    <h2>Co się teraz dzieje i dlaczego?</h2>
+    <p id="stat" class="stat"></p>
+    <ul id="why" class="why"></ul>
+  </section>
+
+  <section class="block">
+    <h2 class="sec">Ćwiczenia krok po kroku</h2>
+    <p class="lead">Każde ćwiczenie samo przełącza układ i ustawienia. Wykonaj kroki, odpowiedz na pytanie, a dopiero potem rozwiń wyjaśnienie.</p>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="block">
+    <h2 class="sec">Teoria w pigułce</h2>
+    <div class="trio">
+      <div class="pan tcard"><h3>Zestyk zwierny NO</h3><p><b>NO</b> (ang. normally open) – normalnie otwarty. W spoczynku obwód jest <b>przerwany</b>. Po naciśnięciu przycisku albo zasileniu cewki zestyk się <b>zwiera</b> i prąd może płynąć.</p><p>Typowe zastosowanie: przycisk START, załączanie odbiornika przez przekaźnik.</p><p>Zaciski z cyfrą <b>3–4</b> na końcu, np. 13–14, 23–24.</p></div>
+      <div class="pan tcard m"><h3>Zestyk rozwierny NC</h3><p><b>NC</b> (ang. normally closed) – normalnie zamknięty. W spoczynku obwód jest <b>zamknięty</b>. Po zadziałaniu zestyk się <b>rozwiera</b> i przerywa prąd.</p><p>Typowe zastosowanie: przycisk STOP, blokady, sygnalizacja postoju. Działa jak logiczne „NIE”.</p><p>Zaciski z cyfrą <b>1–2</b> na końcu, np. 11–12, 21–22.</p></div>
+      <div class="pan tcard o"><h3>Przekaźnik</h3><p>Cewka nawinięta na rdzeń. Gdy płynie przez nią prąd, rdzeń staje się elektromagnesem i <b>przyciąga zworę</b>. Zwora przestawia wszystkie zestyki naraz: NO się zwierają, NC rozwierają. Po wyłączeniu prądu sprężyna odciąga zworę z powrotem.</p><p>Mały prąd cewki steruje innym obwodem, często o dużo większej mocy, i jest od niego odizolowany. Stycznik to duży przekaźnik do silników.</p></div>
+    </div>
+    <div class="duo">
+      <div class="pan">
+        <h3>Przekaźniki czasowe (czasówki)</h3>
+        <svg class="tsvg" id="tdiag" viewBox="0 0 520 300" role="img" aria-label="Wykresy czasowe czterech funkcji przekaźnika czasowego"></svg>
+        <p><b>Opóźnione załączenie (TON):</b> zestyk przełącza się dopiero po czasie T od podania napięcia na cewkę. Jeśli cewka straci zasilanie wcześniej, odliczanie zaczyna się od nowa.</p>
+        <p><b>Opóźnione wyłączenie (TOF):</b> zestyk przełącza się od razu, a wraca do spoczynku dopiero T po zaniku sygnału sterującego.</p>
+        <p><b>Załączenie na czas (impuls):</b> po podaniu napięcia zestyk jest zwarty tylko przez czas T, nawet gdy cewka jest zasilana dłużej.</p>
+        <p><b>Praca cykliczna (miganie):</b> dopóki cewka jest zasilona, zestyk zwiera i rozwiera się na przemian co T.</p>
+        <p class="hint">Na schematach zestyk czasowy ma dodatkowy łuk (tzw. spadochron), a cewka przekaźnika czasowego dodatkowe pole z oznaczeniem funkcji.</p>
+      </div>
+      <div class="pan">
+        <h3>Oznaczenia na schematach</h3>
+        <table>
+          <tr><th>Oznaczenie</th><th>Znaczenie</th></tr>
+          <tr><td>S1, S2…</td><td>łączniki sterownicze, np. przyciski</td></tr>
+          <tr><td>K1, K2…</td><td>przekaźniki i styczniki</td></tr>
+          <tr><td>KT1</td><td>przekaźnik czasowy</td></tr>
+          <tr><td>H1, H2…</td><td>lampki sygnalizacyjne</td></tr>
+          <tr><td>M1</td><td>silnik</td></tr>
+          <tr><td>A1–A2</td><td>zaciski cewki</td></tr>
+          <tr><td>x1–x2, x3–x4</td><td>zestyk NC, zestyk NO; pierwsza cyfra to numer kolejny zestyku</td></tr>
+          <tr><td>15–16, 15–18</td><td>zestyki czasowe: 16 rozwierny, 18 zwierny, 15 wspólny</td></tr>
+        </table>
+        <h3>Zasady, które warto zapamiętać</h3>
+        <ul>
+          <li>STOP jest zawsze <b>NC</b> i stoi w szereg na początku obwodu. Pęknięty przewód zatrzyma maszynę, zamiast uniemożliwić jej zatrzymanie.</li>
+          <li>START jest <b>NO</b>, a za jego puszczeniem obwód trzyma zestyk podtrzymujący, połączony z nim <b>równolegle</b>.</li>
+          <li>Styczniki, które nie mogą działać jednocześnie, blokują się nawzajem swoimi zestykami <b>NC</b>.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pan" style="margin-top:16px">
+      <h3>Słowniczek</h3>
+      <dl class="gl">
+        <dt>Stan spoczynku</dt><dd>Nic nie jest naciśnięte, żadna cewka nie jest zasilona. W takim stanie rysuje się schematy.</dd>
+        <dt>Ścieżka prądowa</dt><dd>Jedna pionowa gałąź schematu od szyny +24 V do 0 V. Numeruje się je od lewej, żeby łatwo opisać, gdzie są zestyki danego przekaźnika.</dd>
+        <dt>Podtrzymanie</dt><dd>Zestyk NO przekaźnika połączony równolegle z przyciskiem START. Po puszczeniu START przekaźnik zasila sam siebie.</dd>
+        <dt>Praca impulsowa</dt><dd>Odbiornik pracuje tylko, gdy trzymasz przycisk. Tak działa układ bez podtrzymania.</dd>
+        <dt>Blokada wzajemna</dt><dd>Zestyk NC jednego przekaźnika w obwodzie cewki drugiego. Nie pozwala załączyć obu naraz, np. biegu w lewo i w prawo.</dd>
+        <dt>Zwora</dt><dd>Ruchoma, stalowa część przekaźnika przyciągana przez elektromagnes. Przestawia zestyki.</dd>
+        <dt>Stycznik</dt><dd>Przekaźnik dużej mocy z głównymi torami prądowymi do zasilania silników.</dd>
+        <dt>Zestyk przełączny</dt><dd>Jeden zestyk wspólny (np. 11), który w spoczynku łączy się z NC (12), a po zadziałaniu z NO (14).</dd>
+      </dl>
+    </div>
+  </section>
+</div></main>
+<footer class="band"><div class="wrap"><span>Zespół Szkół Poligraficzno-Mechanicznych im. Armii Krajowej w Katowicach</span><span>Pomoc dydaktyczna do zajęć z automatyki</span></div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const NS="http://www.w3.org/2000/svg";
+const RM=matchMedia("(prefers-reduced-motion: reduce)");
+const fmt=(v,d=1)=>v.toFixed(d).replace(".",",");
+
+/* ---------- element factories ---------- */
+const C=(d,k,a,b,tag)=>({t:"c",d,k,a,b,tag});   // contact of device d, kind no|nc, terminals a-b
+const L=d=>({t:"l",d});                         // load: coil, lamp, motor
+const P=(...b)=>({t:"p",b});                    // parallel branches (each an array)
+const FN={ton:"Opóźnione załączenie (TON)",tof:"Opóźnione wyłączenie (TOF)",tp:"Załączenie na czas (impuls)",fl:"Praca cykliczna (miganie)"};
+
+/* ---------- scenarios ---------- */
+const SC=[
+{id:"pb",name:"Przyciski NO i NC",
+ sub:"Trzy przyciski i cztery lampki. S1 ma zestyk zwierny (NO), S2 rozwierny (NC), a S3 ma oba zestyki na jednym przycisku. Zobacz, co świeci, zanim cokolwiek naciśniesz.",
+ dev:()=>({S1:{type:"btn",name:"S1",cap:"",col:"black",desc:"przycisk NO"},S2:{type:"btn",name:"S2",cap:"",col:"black",desc:"przycisk NC"},S3:{type:"btn",name:"S3",cap:"",col:"blue",desc:"przycisk 1 NO + 1 NC"},
+   H1:{type:"lamp",col:"green",desc:"lampka"},H2:{type:"lamp",col:"red",desc:"lampka"},H3:{type:"lamp",col:"white",desc:"lampka"},H4:{type:"lamp",col:"yellow",desc:"lampka"}}),
+ paths:()=>[[C("S1","no",13,14),L("H1")],[C("S2","nc",11,12),L("H2")],[C("S3","nc",11,12),L("H3")],[C("S3","no",23,24),L("H4")]],
+ bench:["S1","H1","S2","H2","S3","H3","H4"],
+ sig:[["S1 wciśnięty",d=>d.S1.p,"in"],["H1 świeci",d=>d.H1.on,"out"],["S2 wciśnięty",d=>d.S2.p,"in"],["H2 świeci",d=>d.H2.on,"out"],["S3 wciśnięty",d=>d.S3.p,"in"],["H3 świeci",d=>d.H3.on,"out"],["H4 świeci",d=>d.H4.on,"out"]],
+ why(d){
+  const n=["H1","H2","H3","H4"].filter(k=>d[k].on);
+  const li=[
+   d.S1.p?"S1 jest wciśnięty. Jego zestyk NO 13–14 zwarł się, prąd płynie przez H1, więc lampka świeci.":"S1 jest puszczony. Zestyk NO 13–14 jest rozwarty, obwód H1 jest przerwany. Zauważ, że przewód nad zestykiem jest pod napięciem, ale prąd nie płynie.",
+   d.S2.p?"S2 jest wciśnięty. Jego zestyk NC 11–12 rozwarł się i przerwał obwód, H2 zgasła.":"S2 jest puszczony. Zestyk NC 11–12 jest zwarty już w spoczynku, dlatego H2 świeci, choć nic nie naciskasz.",
+   d.S3.p?"S3 jest wciśnięty. Jeden ruch przestawił oba jego zestyki: NC 11–12 rozwarł się (H3 gaśnie), NO 23–24 zwarł się (H4 świeci).":"S3 jest puszczony. Jego NC 11–12 zasila H3, a NO 23–24 czeka rozwarty. Linia przerywana na schemacie pokazuje, że oba zestyki porusza ten sam przycisk."];
+  return {c:n.length?"ok":"",s:n.length?`Świeci: ${n.join(", ")}.`:"Żadna lampka nie świeci.",li};
+ }},
+{id:"rel",name:"Przekaźnik",
+ sub:"Przycisk S1 zasila tylko cewkę przekaźnika K1. Lampkami steruje nie przycisk, tylko zestyki przekaźnika: zwierny 13–14 i rozwierny 21–22.",
+ dev:()=>({S1:{type:"btn",name:"S1",cap:"",col:"black",desc:"przycisk NO"},K1:{type:"relay",desc:"przekaźnik"},H1:{type:"lamp",col:"green",desc:"lampka"},H2:{type:"lamp",col:"red",desc:"lampka"}}),
+ paths:()=>[[C("S1","no",13,14),L("K1")],[C("K1","no",13,14),L("H1")],[C("K1","nc",21,22),L("H2")]],
+ bench:["S1","K1","H1","H2"],
+ sig:[["S1 wciśnięty",d=>d.S1.p,"in"],["cewka K1",d=>d.K1.coil,"coil"],["K1 13–14 (NO)",d=>d.K1.out,"out"],["K1 21–22 (NC)",d=>!d.K1.out,"out"]],
+ why(d){
+  if(d.K1.coil)return{c:"ok",s:"Cewka K1 jest zasilona, zwora jest przyciągnięta.",li:["S1 zwarł obwód ścieżki 1, przez cewkę K1 (A1–A2) płynie prąd.","Rdzeń stał się elektromagnesem i przyciągnął zworę. Zwora przestawiła naraz wszystkie zestyki K1.","Zestyk NO 13–14 się zwarł, więc H1 świeci. Zestyk NC 21–22 się rozwarł, więc H2 zgasła.","Przycisk nie dotyka obwodów lampek. Steruje nimi pośrednio, przez przekaźnik."]};
+  return{c:"",s:"Cewka K1 bez zasilania, przekaźnik w spoczynku.",li:["S1 jest puszczony, obwód cewki K1 jest przerwany.","Sprężyna trzyma zworę w górze. Zestyk NO 13–14 jest rozwarty, a NC 21–22 zwarty.","Dlatego w spoczynku świeci H2, a H1 nie."]};
+ }},
+{id:"ss",name:"Start-stop z podtrzymaniem",
+ sub:"Najważniejszy układ sterowania silnikiem. Krótkie naciśnięcie START załącza K1, a K1 trzyma się sam przez swój zestyk 13–14. STOP przerywa obwód cewki.",
+ dev:()=>({S1:{type:"btn",name:"S1",cap:"STOP",col:"red",desc:"przycisk NC"},S2:{type:"btn",name:"S2",cap:"START",col:"green",desc:"przycisk NO"},K1:{type:"relay",desc:"stycznik"},M1:{type:"motor",desc:"silnik"},H1:{type:"lamp",col:"green",desc:"praca"},H2:{type:"lamp",col:"red",desc:"postój"}}),
+ paths:()=>[[C("S1","nc",11,12,"stop"),P([C("S2","no",13,14)],[C("K1","no",13,14,"hold")]),L("K1")],[C("K1","no",23,24),L("M1")],[C("K1","no",33,34),L("H1")],[C("K1","nc",41,42),L("H2")]],
+ bench:["S1","S2","K1","M1","H1","H2"],
+ opts:[{id:"hold",tag:"hold",mode:"gone",label:"Usuń styk podtrzymujący K1 13–14"},{id:"stop",tag:"stop",mode:"open",label:"Usterka: pęknięty przewód przycisku STOP"}],
+ sig:[["S1 STOP wciśnięty",d=>d.S1.p,"in"],["S2 START wciśnięty",d=>d.S2.p,"in"],["cewka K1",d=>d.K1.coil,"coil"],["silnik M1",d=>d.M1.on,"out"]],
+ why(d,o){
+  const li=[];let c="",s;
+  if(o.stop)li.push("Przewód do przycisku STOP jest przerwany. Działa to tak samo, jak ciągle wciśnięty STOP: obwodu cewki nie da się zamknąć. Maszyna stoi, czyli usterka jest bezpieczna. To dlatego STOP jest zestykiem NC.");
+  if(d.K1.coil){c="ok";s="Silnik pracuje, K1 jest załączony.";
+   if(d.S2.p)li.push("START jest wciśnięty. Prąd płynie przez STOP (NC, zwarty), START i równolegle przez zestyk K1 13–14, który właśnie się zwarł.");
+   else li.push("START jest już puszczony, a K1 dalej działa. Prąd płynie przez STOP i zestyk podtrzymujący K1 13–14. Przekaźnik zasila sam siebie, to jest podtrzymanie.");
+   li.push("Zestyk K1 23–24 zasila silnik M1, K1 33–34 lampkę pracy H1, a rozwarty K1 41–42 zgasił lampkę postoju H2.");
+  }else{s=o.stop?"Silnik stoi i nie da się go uruchomić.":"Silnik stoi.";
+   if(d.S1.p&&d.S2.p){c="warn2";li.push("Wciśnięte są oba przyciski. STOP stoi w szereg przed START i podtrzymaniem, więc wygrywa wyłączanie. Tak ma być w każdej maszynie.");}
+   else if(d.S1.p)li.push("STOP jest wciśnięty. Jego zestyk NC się rozwarł i przerwał obwód cewki K1. K1 odpadł, więc rozwarł się też zestyk podtrzymujący. Po puszczeniu STOP silnik nie ruszy sam.");
+   else if(!o.stop)li.push("Cewka K1 czeka na START. Obwód jest przerwany na rozwartym przycisku START i na rozwartym zestyku K1 13–14.");
+   li.push("Rozwarty zestyk K1 23–24 odcina silnik. Zwarty K1 41–42 zasila lampkę postoju H2.");}
+  if(o.hold)li.push("Zestyk podtrzymujący jest usunięty. Silnik pracuje tylko, dopóki trzymasz START. To praca impulsowa, używana np. do ustawiania maszyny.");
+  return{c,s,li};
+ }},
+{id:"tim",name:"Przekaźnik czasowy",
+ sub:"S1 zasila cewkę przekaźnika czasowego KT1. Wybierz funkcję czasówki i czas T na module KT1, a potem naciskaj S1 krótko i długo.",
+ timer:true,
+ dev:()=>({S1:{type:"btn",name:"S1",cap:"",col:"black",desc:"przycisk NO"},KT1:{type:"timer",fn:"ton",T:3,desc:"przekaźnik czasowy"},H1:{type:"lamp",col:"green",desc:"lampka"},H2:{type:"lamp",col:"red",desc:"lampka"}}),
+ paths:()=>[[C("S1","no",13,14),L("KT1")],[C("KT1","no",15,18),L("H1")],[C("KT1","nc",15,16),L("H2")]],
+ bench:["S1","KT1","H1","H2"],
+ sig:[["S1 wciśnięty",d=>d.S1.p,"in"],["cewka KT1",d=>d.KT1.coil,"coil"],["KT1 15–18 (NO)",d=>d.KT1.out,"out"],["KT1 15–16 (NC)",d=>!d.KT1.out,"out"]],
+ why(d){const t=d.KT1,T=fmt(t.T),e=fmt(Math.min(t.el,t.T));const li=[];let c="",s;
+  if(t.fn==="ton"){
+   if(t.coil&&!t.out){c="warn2";s=`Odliczanie: ${e} z ${T} s.`;li.push("Cewka KT1 jest zasilona, ale zestyki jeszcze się nie przełączyły. Czasówka odmierza czas T.","Jeśli puścisz S1 przed końcem, odliczanie przepadnie i zacznie się od zera przy następnym naciśnięciu.");}
+   else if(t.out){c="ok";s="Czas minął, zestyki są przełączone.";li.push(`S1 był trzymany dłużej niż ${T} s. Zestyk 15–18 zwarł się (H1 świeci), 15–16 rozwarł się (H2 zgasła).`,"Puszczenie S1 od razu przywróci stan spoczynku. Opóźnione jest tylko załączenie.");}
+   else{s="Czasówka w spoczynku.";li.push("W funkcji TON zestyki przełączają się dopiero po czasie T od zasilenia cewki.","Zastosowania: rozruch gwiazda-trójkąt, opóźnione załączenie drugiego silnika, ochrona przed przypadkowym krótkim naciśnięciem.");}}
+  if(t.fn==="tof"){
+   if(t.coil){c="ok";s="Sygnał jest podany, zestyki przełączone od razu.";li.push("W funkcji TOF zestyki przełączają się natychmiast po podaniu sygnału.","Odliczanie zacznie się dopiero po puszczeniu S1.");}
+   else if(t.out){c="warn2";s=`Podtrzymanie po zaniku sygnału: ${e} z ${T} s.`;li.push("S1 jest puszczony, a H1 dalej świeci. Czasówka trzyma zestyki przez czas T po zaniku sygnału.","Jeśli naciśniesz S1 jeszcze raz w trakcie, czas zacznie się liczyć od nowa po puszczeniu.");}
+   else{s="Czasówka w spoczynku.";li.push("Zastosowania: światło na klatce schodowej, wentylator w łazience pracujący po zgaszeniu światła, chłodzenie po wyłączeniu maszyny.");}}
+  if(t.fn==="tp"){
+   if(t.coil&&t.out){c="ok";s=`Impuls trwa: ${e} z ${T} s.`;li.push("Zaraz po podaniu napięcia zestyk 15–18 się zwarł. Zostanie zwarty tylko przez czas T.");}
+   else if(t.coil){c="warn2";s="Impuls się skończył, choć S1 dalej jest wciśnięty.";li.push("Załączenie na czas daje impuls o stałej długości, niezależnie od tego, jak długo trzymasz przycisk.","Żeby dostać kolejny impuls, puść S1 i naciśnij go ponownie.");}
+   else{s="Czasówka w spoczynku.";li.push("Puszczenie S1 w trakcie impulsu skraca go, bo czasówka traci zasilanie.","Zastosowania: dzwonek szkolny, dozowanie przez określony czas, krótki sygnał ostrzegawczy.");}}
+  if(t.fn==="fl"){
+   if(t.coil){c="ok";s=`Miganie: ${t.out?"zestyk zwarty":"zestyk rozwarty"}, przełączenie co ${T} s.`;li.push("Dopóki cewka KT1 jest zasilona, zestyki przełączają się na przemian co T. H1 i H2 migają naprzemiennie.");}
+   else{s="Czasówka w spoczynku.";li.push("Zastosowania: lampy ostrzegawcze, sygnalizacja awarii, kierunkowskazy, cykliczne smarowanie.");}}
+  return{c,s,li};
+ }},
+{id:"il",name:"Blokada lewo-prawo",
+ sub:"Silnik nawrotny: stycznik K1 daje bieg w lewo, K2 w prawo. Oba naraz oznaczają zwarcie faz w obwodzie głównym, dlatego każdy stycznik blokuje drugi swoim zestykiem NC.",
+ dev:()=>({S0:{type:"btn",name:"S0",cap:"STOP",col:"red",desc:"przycisk NC"},S1:{type:"btn",name:"S1",cap:"LEWO",col:"black",desc:"przycisk NO"},S2:{type:"btn",name:"S2",cap:"PRAWO",col:"black",desc:"przycisk NO"},K1:{type:"relay",desc:"stycznik: lewo"},K2:{type:"relay",desc:"stycznik: prawo"},M1:{type:"vmotor",desc:"silnik nawrotny"}}),
+ paths:()=>[[C("S0","nc",11,12),P([P([C("S1","no",13,14)],[C("K1","no",13,14)]),C("K2","nc",21,22,"lock"),L("K1")],[P([C("S2","no",13,14)],[C("K2","no",13,14)]),C("K1","nc",21,22,"lock"),L("K2")])]],
+ bench:["S0","S1","S2","K1","K2","M1"],
+ motor:d=>d.K1.coil&&d.K2.coil?"short":d.K1.coil?-1:d.K2.coil?1:0,
+ opts:[{id:"lock",tag:"lock",mode:"bridge",label:"Usuń blokadę (zmostkuj zestyki NC 21–22)"}],
+ sig:[["S0 STOP",d=>d.S0.p,"in"],["S1 LEWO",d=>d.S1.p,"in"],["S2 PRAWO",d=>d.S2.p,"in"],["cewka K1 (lewo)",d=>d.K1.coil,"coil"],["cewka K2 (prawo)",d=>d.K2.coil,"coil"]],
+ why(d,o){const li=[];let c="",s;
+  if(d.K1.coil&&d.K2.coil){c="bad";s="Oba styczniki załączone: zwarcie międzyfazowe!";li.push("Bez blokady można załączyć K1 i K2 jednocześnie. W obwodzie głównym oznacza to zwarcie dwóch faz. Zadziałałyby bezpieczniki albo wyłącznik, a styki stycznika mogłyby się spawać.","Wyłącz blokadę-mostek i porównaj zachowanie.");}
+  else if(d.K1.coil||d.K2.coil){const a=d.K1.coil?"K1":"K2",b=d.K1.coil?"K2":"K1",sb=d.K1.coil?"S2 PRAWO":"S1 LEWO";c="ok";s=`Silnik kręci się ${d.K1.coil?"w lewo":"w prawo"}.`;
+   li.push(`${a} trzyma się przez swój zestyk podtrzymujący 13–14.`);
+   if(!o.lock)li.push(`Zestyk NC ${a} 21–22 w obwodzie cewki ${b} jest rozwarty. Naciśnięcie ${sb} nic nie da. To jest blokada wzajemna.`,"Żeby zmienić kierunek, najpierw STOP, potem drugi kierunek.");
+   else li.push(`Blokada jest zmostkowana. Spróbuj teraz nacisnąć ${sb}.`);}
+  else{s="Silnik stoi.";li.push("Oba styczniki są w spoczynku. Ich zestyki NC 21–22 są zwarte, więc można wybrać dowolny kierunek.");if(d.S0.p)li.push("STOP jest wciśnięty i przerywa wspólną część obwodu, wspólną dla obu cewek.");}
+  return{c,s,li};
+ }},
+{id:"seq",name:"Rozruch sekwencyjny",
+ sub:"START załącza silnik M1 (stycznik K1). Razem z nim rusza czasówka KT1, która po czasie T załącza drugi silnik M2 (stycznik K2). STOP wyłącza wszystko.",
+ timer:"T",
+ dev:()=>({S1:{type:"btn",name:"S1",cap:"STOP",col:"red",desc:"przycisk NC"},S2:{type:"btn",name:"S2",cap:"START",col:"green",desc:"przycisk NO"},K1:{type:"relay",desc:"stycznik M1"},KT1:{type:"timer",fn:"ton",T:4,desc:"przekaźnik czasowy"},K2:{type:"relay",desc:"stycznik M2"},M1:{type:"vmotor",desc:"silnik 1, pompa"},M2:{type:"vmotor",desc:"silnik 2, mieszadło"}}),
+ paths:()=>[[C("S1","nc",11,12),P([C("S2","no",13,14)],[C("K1","no",13,14)]),L("K1")],[C("K1","no",23,24),L("KT1")],[C("KT1","no",15,18),L("K2")]],
+ bench:["S1","S2","K1","KT1","K2","M1","M2"],
+ motor:(d,k)=>k==="M1"?(d.K1.coil?1:0):(d.K2.coil?1:0),
+ sig:[["S1 STOP",d=>d.S1.p,"in"],["S2 START",d=>d.S2.p,"in"],["K1, silnik M1",d=>d.K1.coil,"coil"],["cewka KT1",d=>d.KT1.coil,"coil"],["K2, silnik M2",d=>d.K2.coil,"coil"]],
+ why(d){const li=[];let c="",s;const t=d.KT1;
+  if(d.K2.coil){c="ok";s="Pracują oba silniki.";li.push(`KT1 odliczyła ${fmt(t.T)} s i zwarła zestyk 15–18. K2 załączył silnik M2.`,"STOP rozłączy K1. Wtedy zestyk K1 23–24 odetnie czasówkę, a jej zestyk odetnie K2. Jeden przycisk zatrzymuje cały ciąg.");}
+  else if(d.K1.coil){c="warn2";s=`Pracuje M1. M2 ruszy za ${fmt(Math.max(0,t.T-t.el))} s.`;li.push("K1 trzyma się przez podtrzymanie 13–14, a jego zestyk 23–24 zasila cewkę KT1.","Czasówka odlicza czas T. Dzięki temu oba silniki nie startują jednocześnie, a prądy rozruchowe nie sumują się.");}
+  else{s="Oba silniki stoją.";li.push("Naciśnij START. Silniki ruszą kolejno, nie jednocześnie.");if(d.S1.p)li.push("STOP jest wciśnięty, obwód K1 jest przerwany.");}
+  return{c,s,li};
+ }}
+];
+
+/* ---------- state ---------- */
+let sc,dev,paths,O={},flat=[],loads=[],hist=[],tNow=0,latch=false;
+const out=x=>x.type==="btn"?x.p:x.out;
+function closed(e){
+ if(e.t==="w"||e.t==="l")return true;
+ if(e.t==="p")return e.b.some(br=>br.every(closed));
+ if(e.mode==="bridge")return true;
+ if(e.mode==="open"||e.mode==="gone")return false;
+ return out(dev[e.d])!==(e.k==="nc");
+}
+function analyze(ser,top,bot){
+ ser.forEach((e,i)=>{
+  const tp=top&&ser.slice(0,i).every(closed),bt=bot&&ser.slice(i+1).every(closed),cl=closed(e);
+  e.tp=tp;e.bt=bt;e.cur=tp&&bt&&cl;e.bp=tp&&cl;
+  if(e.t==="p")e.b.forEach(br=>analyze(br,tp,bt));
+ });
+}
+function solveOnce(){
+ for(const e of loads){paths.forEach(p=>analyze(p,true,true));const x=dev[e.d],c=e.cur;
+  if(x.type==="relay"){x.coil=c;x.out=c;}
+  else if(x.type==="timer"){
+   if(c&&!x.coil){if(x.fn==="ton"||x.fn==="tp"||x.fn==="fl")x.el=0;if(x.fn==="tp"||x.fn==="fl")x.out=true;}
+   if(c&&x.fn==="tof"){x.out=true;x.el=0;}
+   if(!c&&x.fn!=="tof"){x.out=false;x.el=0;}
+   x.coil=c;}
+  else x.on=c;}
+}
+const snap=()=>Object.values(dev).map(x=>x.type==="btn"?+x.p:x.type==="lamp"||x.type==="motor"?+x.on:x.type==="vmotor"?0:(+x.coil)*2+(+x.out)).join("");
+function solve(){let s0;for(let k=0;k<12;k++){s0=snap();solveOnce();if(snap()===s0)break;}paths.forEach(p=>analyze(p,true,true));}
+function step(dt){
+ for(const x of Object.values(dev))if(x.type==="timer"){
+  if(x.fn==="ton"&&x.coil&&!x.out){x.el+=dt;if(x.el>=x.T){x.el=x.T;x.out=true;}}
+  if(x.fn==="tof"&&!x.coil&&x.out){x.el+=dt;if(x.el>=x.T){x.el=x.T;x.out=false;}}
+  if(x.fn==="tp"&&x.coil&&x.out){x.el+=dt;if(x.el>=x.T){x.el=x.T;x.out=false;}}
+  if(x.fn==="fl"&&x.coil){x.el+=dt;x.out=Math.floor(x.el/x.T)%2===0;}
+ }
+ solve();
+}
+
+/* ---------- layout & schematic ---------- */
+const CW=118,RH=92,ML=66,TOPY=50,G0=16;
+const W=s=>s.reduce((m,e)=>Math.max(m,e.t==="p"?e.b.reduce((a,br)=>a+W(br),0):1),1);
+const H=s=>s.reduce((a,e)=>a+(e.t==="p"?Math.max(...e.b.map(H)):1),0);
+function stretch(s,h){
+ for(const e of s)if(e.t==="p"){const hp=Math.max(...e.b.map(H));e.b.forEach(br=>stretch(br,hp));}
+ let ex=h-H(s);const last=s[s.length-1];
+ while(ex-->0){if(last&&last.t==="l")s.splice(s.length-1,0,{t:"w"});else s.push({t:"w"});}
+}
+function place(s,col,row){for(const e of s){e.col=col;e.row=row;if(e.t==="p"){let c=col;e.cols=[];for(const br of e.b){e.cols.push(c);place(br,c,row);c+=W(br);}e.h=Math.max(...e.b.map(H));row+=e.h;}else row++;}}
+const X=c=>ML+c*CW+CW/2,Y=r=>TOPY+G0+r*RH;
+function el(tag,at,par){const n=document.createElementNS(NS,tag);for(const k in at)n.setAttribute(k,at[k]);if(par)par.appendChild(n);return n;}
+function txt(par,x,y,s,cls,anchor){const t=el("text",{x,y,class:cls||"","text-anchor":anchor||"start"},par);t.textContent=s;return t;}
+const ln=(p,x1,y1,x2,y2,cls="w")=>el("line",{x1,y1,x2,y2,class:cls},p);
+let svg,stubs=[];
+function buildSch(){
+ const hMax=Math.max(...paths.map(H));paths.forEach(p=>stretch(p,hMax));
+ let col=0;const starts=[];paths.forEach(p=>{starts.push(col);place(p,col,0);col+=W(p);});
+ const vw=ML+col*CW+20,vh=Y(hMax)+G0+44;
+ $("sch").innerHTML="";svg=el("svg",{viewBox:`0 0 ${vw} ${vh}`,role:"img","aria-label":"Schemat sterowania"},$("sch"));
+ stubs=[];flat=[];loads=[];
+ // rails
+ el("line",{x1:ML-14,y1:TOPY,x2:vw-10,y2:TOPY,class:"w pot rail"},svg);
+ el("line",{x1:ML-14,y1:Y(hMax)+G0,x2:vw-10,y2:Y(hMax)+G0,class:"w rail",style:"stroke:var(--blue)"},svg);
+ txt(svg,6,TOPY+5,"+24 V","rl");txt(svg,6,Y(hMax)+G0+5,"0 V","rl");
+ paths.forEach((p,i)=>{const x=X(starts[i]);txt(svg,x,TOPY-22,String(i+1),"tn","middle").style.fontSize="13px";
+  const tc=ln(svg,x,TOPY,x,Y(0),"w pot");stubs.push([tc,()=>p[0].cur?"cur":"pot"]);
+  const lastE=p[p.length-1];const b=ln(svg,x,Y(hMax),x,Y(hMax)+G0);stubs.push([b,()=>lastE.cur?"cur":""]);});
+ paths.forEach(p=>drawSer(p));
+ // mechanical links between contacts of one button
+ const byDev={};flat.forEach(e=>{if(e.t==="c"&&dev[e.d].type==="btn")(byDev[e.d]=byDev[e.d]||[]).push(e);});
+ for(const k in byDev){const a=byDev[k];for(let i=1;i<a.length;i++){const p=a[i-1],q=a[i],ym=Y(p.row)+RH/2;el("path",{d:`M${X(p.col)-4} ${ym} H${X(q.col)-4}`,class:"act"},svg);}}
+ txt(svg,ML-14,vh-12,"Linia przerywana = jeden przycisk porusza oba zestyki.","tn").style.display=Object.values(byDev).some(a=>a.length>1)?"":"none";
+}
+function countC(k){let n=0;const w=s=>s.forEach(e=>{if(e.t==="p")e.b.forEach(w);else if(e.t==="c"&&e.d===k)n++;});paths.forEach(w);return n;}
+function drawSer(s){for(const e of s){if(e.t==="p")drawPar(e);else drawEl(e);}}
+function drawPar(e){
+ const x1=X(e.cols[0]),x2=X(e.cols[e.cols.length-1]),y1=Y(e.row),y2=Y(e.row+e.h);
+ const t=ln(svg,x1,y1,x2,y1);
+ const b=ln(svg,x1,y2,x2,y2);
+ stubs.push([t,()=>e.cur?"cur":e.tp?"pot":""],[b,()=>e.cur?"cur":e.b.some(br=>e.tp&&br.every(closed))?"pot":""]);
+ e.b.forEach(br=>drawSer(br));
+}
+function drawEl(e){
+ flat.push(e);const cx=X(e.col),y0=Y(e.row),ym=y0+RH/2,y1=y0+28,y2=y0+RH-28,g=el("g",{},svg);
+ const top=c=>stubs.push([c,()=>e.cur?"cur":e.tp?"pot":""]),bot=c=>stubs.push([c,()=>e.cur?"cur":e.bp?"pot":""]);
+ if(e.t==="w"){top(ln(g,cx,y0,cx,y0+RH));return;}
+ if(e.t==="l"){loads.push(e);const x=dev[e.d];
+  top(ln(g,cx,y0,cx,ym-15));bot(ln(g,cx,ym+15,cx,y0+RH));
+  if(x.type==="relay"||x.type==="timer"){
+   e.shape=el("rect",{x:cx-26,y:ym-15,width:52,height:30,rx:2,class:"coil"},g);
+   if(x.type==="timer"){e.tb=el("g",{},g);}
+   txt(g,cx+6,ym-19,"A1","tn");txt(g,cx+6,ym+27,"A2","tn");
+   txt(g,cx+32,ym+5,e.d,"dl");
+  }else if(x.type==="lamp"){
+   e.shape=el("circle",{cx,cy:ym,r:15,class:"lmp"},g);
+   el("path",{d:`M${cx-10.6} ${ym-10.6}L${cx+10.6} ${ym+10.6}M${cx+10.6} ${ym-10.6}L${cx-10.6} ${ym+10.6}`,class:"sym"},g);
+   txt(g,cx+22,ym+5,e.d,"dl");
+  }else{e.shape=el("circle",{cx,cy:ym,r:15,class:"lmp"},g);txt(g,cx,ym+5,"M","dl","middle");txt(g,cx+22,ym+5,e.d,"dl");}
+  return;}
+ // contact
+ const x=dev[e.d],nc=e.k==="nc";
+ if(e.mode==="bridge"){top(ln(g,cx,y0,cx,y0+RH));const t=txt(g,cx+8,ym+4,"mostek","tn");t.style.fill="var(--pot)";txt(g,cx+8,ym+18,`${e.d} ${e.a}–${e.b}`,"tn");return;}
+ top(ln(g,cx,y0,cx,y1));bot(ln(g,cx,y2,cx,y0+RH));
+ if(e.mode==="gone"){txt(g,cx+8,ym+4,"usunięty","tn").style.fill="var(--pot)";txt(g,cx+8,ym+18,`${e.d} ${e.a}–${e.b}`,"tn");return;}
+ if(nc)el("line",{x1:cx,y1,x2:cx+15,y2:y1,class:"sym"},g);
+ const len=nc?(y2-y1)/Math.cos(23*Math.PI/180):(y2-y1);
+ e.blade=el("line",{x1:cx,y1:y2,x2:cx,y2:y2-len,class:"blade",style:`transform-origin:${cx}px ${y2}px`},g);
+ e.ang=()=>{const o=out(x);return nc?(o?-24:23):(o?0:-26);};
+ txt(g,cx+(nc?18:8),y1-3,String(e.a),"tn");txt(g,cx+8,y2+12,String(e.b),"tn");
+ const multi=x.type==="btn"&&countC(e.d)>1;txt(g,cx+(nc?20:14),multi?ym-8:ym+5,e.d,"dl");
+ if(x.type==="timer"){const fl=x.fn==="tof";el("path",{d:`M${cx-5} ${ym}H${cx-15}`,class:"sym"},g);e.arc=el("path",{d:fl?`M${cx-15} ${ym-8}A8 8 0 0 0 ${cx-15} ${ym+8}`:`M${cx-21} ${ym-8}A8 8 0 0 1 ${cx-21} ${ym+8}`,class:"sym"},g);}
+ if(e.mode==="open"){el("path",{d:`M${cx-7} ${y0+7}L${cx+7} ${y0+21}M${cx+7} ${y0+7}L${cx-7} ${y0+21}`,class:"fault"},g);txt(g,cx+10,y0+18,"przerwa","tn").style.fill="#d1112b";}
+ if(x.type==="btn"&&!flat.some(f=>f!==e&&f.t==="c"&&f.d===e.d)){
+  const hit=el("rect",{x:cx-48,y:y1-6,width:64,height:y2-y1+12,class:"hit",tabindex:0,role:"button","aria-label":`Przycisk ${e.d} na schemacie`},g);
+  const ag=el("g",{},g);
+  e.act=[el("path",{d:`M${cx-6} ${ym}H${cx-34}`,class:"act"},ag),el("path",{d:`M${cx-30} ${ym-9}H${cx-38}V${ym+9}H${cx-30}`,class:"acth"},ag)];
+  bindPress(hit,e.d);
+ }
+}
+function bindPress(n,k){
+ n.addEventListener("pointerdown",ev=>{ev.preventDefault();if(latch)press(k,!dev[k].p);else{press(k,true);n.setPointerCapture?.(ev.pointerId);}});
+ const up=()=>{if(!latch)press(k,false);};
+ n.addEventListener("pointerup",up);n.addEventListener("pointercancel",up);
+ n.addEventListener("keydown",ev=>{if((ev.key===" "||ev.key==="Enter")&&!ev.repeat){ev.preventDefault();if(latch)press(k,!dev[k].p);else press(k,true);}});
+ n.addEventListener("keyup",ev=>{if(ev.key===" "||ev.key==="Enter")up();});
+ n.addEventListener("click",ev=>ev.preventDefault());
+}
+function press(k,v){dev[k].p=v;solve();}
+function paintSch(){
+ for(const [n,f] of stubs){const c="w "+f();if(n.getAttribute("class")!==c)n.setAttribute("class",c);}
+ for(const e of flat){
+  if(e.blade){e.blade.style.transform=`rotate(${e.ang()}deg)`;const c="blade "+(e.cur?"cur":e.tp?"pot":"");if(e.blade.getAttribute("class")!==c)e.blade.setAttribute("class",c);
+   if(e.act){const p=dev[e.d].p;e.act.forEach(a=>a.style.transform=p?"translateX(6px)":"");}}
+  if(e.shape){const c=(e.shape.tagName==="rect"?"coil":"lmp")+(e.cur?" cur":"");if(e.shape.getAttribute("class")!==c)e.shape.setAttribute("class",c);}
+  if(e.tb){const x=dev[e.d];if(e.tb.dataset.fn!==x.fn){e.tb.dataset.fn=x.fn;e.tb.innerHTML="";const cx=X(e.col),ym=Y(e.row)+RH/2;
+   el("line",{x1:cx-12,y1:ym-15,x2:cx-12,y2:ym+15,class:"sym"},e.tb);
+   if(x.fn==="ton")el("path",{d:`M${cx-26} ${ym-15}L${cx-12} ${ym+15}M${cx-12} ${ym-15}L${cx-26} ${ym+15}`,class:"sym"},e.tb);
+   else if(x.fn==="tof")el("rect",{x:cx-26,y:ym-15,width:14,height:30,class:"tbox"},e.tb);
+   else txt(e.tb,cx-19,ym+5,x.fn==="tp"?"⊓":"∿","tn","middle").style.fontSize="15px";}}
+ }
+}
+
+/* ---------- desk (physical view) ---------- */
+let benchRefs=[];
+const relSVG=`<svg viewBox="0 0 220 132" aria-hidden="true">
+<rect x="4" y="4" width="212" height="124" rx="8" fill="none" stroke="var(--line)" stroke-width="2"/>
+<g class="coilg"><rect x="24" y="74" width="62" height="44" rx="4" fill="#b8692c"/><path d="M24 80H86M24 87H86M24 94H86M24 101H86M24 108H86M24 114H86" stroke="#8a4a1b" stroke-width="2"/></g>
+<rect x="46" y="62" width="18" height="12" fill="#7d8792"/>
+<path class="spr" d="M104 18l8 4-16 4 16 4-16 4 16 4-8 4" fill="none" stroke="var(--mut)" stroke-width="2"/>
+<g class="arm"><rect x="16" y="48" width="114" height="8" rx="2" fill="#5b6672"/><line x1="126" y1="52" x2="150" y2="52" stroke="#5b6672" stroke-width="3"/></g>
+<circle cx="18" cy="52" r="4" fill="var(--ink)"/>
+<rect x="150" y="30" width="40" height="7" fill="#9aa6b2"/><rect x="150" y="82" width="40" height="7" fill="#9aa6b2"/>
+<circle cx="164" cy="40" r="4" fill="#d4a017"/><circle cx="164" cy="80" r="4" fill="#d4a017"/>
+<g class="mov"><line x1="150" y1="52" x2="206" y2="52" stroke="#c18a12" stroke-width="5"/><circle cx="164" cy="47" r="4" fill="#d4a017"/><circle cx="164" cy="57" r="4" fill="#d4a017"/></g>
+<text x="196" y="20" font-size="11" text-anchor="end" fill="var(--mut)">NC</text><text x="196" y="102" font-size="11" text-anchor="end" fill="var(--mut)">NO</text>
+<text x="68" y="70" font-size="10" fill="var(--mut)">rdzeń</text><text x="55" y="126" font-size="10" text-anchor="middle" fill="var(--mut)">cewka A1–A2</text>
+<text x="70" y="42" font-size="10" text-anchor="middle" fill="var(--mut)">zwora</text><text x="124" y="16" font-size="10" text-anchor="middle" fill="var(--mut)">sprężyna</text>
+</svg>`;
+const motorSVG=`<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ring" cx="50" cy="50" r="44" fill="var(--pan)" stroke="var(--mut)" stroke-width="5"/><g class="rot"><path d="M50 50C46 30 54 14 60 12C64 28 58 42 50 50ZM50 50C70 46 86 54 88 60C72 64 58 58 50 50ZM50 50C54 70 46 86 40 88C36 72 42 58 50 50ZM50 50C30 54 14 46 12 40C28 36 42 42 50 50Z" fill="var(--blue)"/></g><circle cx="50" cy="50" r="7" fill="var(--ink)"/></svg>`;
+function contactsOf(k){const r=[];const walk=s=>s.forEach(e=>{if(e.t==="p")e.b.forEach(walk);else if(e.t==="c"&&e.d===k&&!r.some(q=>q.a===e.a&&q.b===e.b))r.push(e);});paths.forEach(walk);return r;}
+function buildBench(){
+ const b=$("bench");b.innerHTML="";benchRefs=[];
+ for(const k of sc.bench){const x=dev[k],d=document.createElement("div");d.className="dev";
+  const head=`<h4>${k}${x.cap?" "+x.cap:""}<small>${x.desc}</small></h4>`;
+  if(x.type==="btn"){d.innerHTML=head+`<button class="pb ${x.col}" aria-pressed="false" aria-label="${k} ${x.cap||""}">${x.cap||k}</button><div class="st"></div>`;
+   const btn=d.querySelector(".pb");bindPress(btn,k);
+   benchRefs.push(()=>{btn.setAttribute("aria-pressed",x.p);d.querySelector(".st").innerHTML=stLines(k);});}
+  else if(x.type==="lamp"){d.innerHTML=head+`<div class="lamp ${x.col}"></div><div class="st"></div>`;const l=d.querySelector(".lamp");
+   benchRefs.push(()=>{l.classList.toggle("on",x.on);d.querySelector(".st").innerHTML=x.on?"<b class=on>świeci</b>":"nie świeci";});}
+  else if(x.type==="motor"||x.type==="vmotor"){d.innerHTML=head+`<div class="motor">${motorSVG}</div><div class="st"></div>`;const m=d.querySelector(".motor");
+   benchRefs.push(()=>{const v=x.type==="motor"?(x.on?1:0):sc.motor(dev,k);m.classList.toggle("on",v===1||v===-1);m.classList.toggle("rev",v===-1);m.classList.toggle("short",v==="short");
+    d.querySelector(".st").innerHTML=v==="short"?"<b class=on>ZWARCIE!</b>":v===1?(sc.id==="il"?"<b class=on>kręci w prawo ↻</b>":"<b class=on>pracuje</b>"):v===-1?"<b class=on>kręci w lewo ↺</b>":"stoi";});}
+  else if(x.type==="relay"){d.className="dev wide rel";d.innerHTML=head+relSVG+`<div class="leds"><span><i class="y"></i>cewka zasilona</span></div><div class="st"></div>`;
+   const arm=d.querySelector(".arm"),mov=d.querySelector(".mov"),led=d.querySelector(".leds i"),spr=d.querySelector(".spr");
+   benchRefs.push(()=>{arm.style.transformOrigin="18px 52px";arm.style.transform=x.coil?"rotate(5deg)":"";mov.style.transform=x.coil?"translateY(18px)":"";spr.style.transformBox="view-box";spr.style.transformOrigin="104px 18px";spr.style.transform=x.coil?"scaleY(1.3)":"";
+    led.classList.toggle("on",x.coil);d.querySelector(".st").innerHTML=stLines(k);});}
+  else if(x.type==="timer"){d.className="dev wide";
+   d.innerHTML=head+`<div class="leds"><span><i class="g"></i>U zasilanie cewki</span><span><i class="y"></i>R zestyki przełączone</span></div>
+   <div class="tread">0,0 / 3,0 s</div><div class="bar"><i></i></div>
+   ${sc.timer===true?`<label>Funkcja<select class="fn">${Object.entries(FN).map(([a,b])=>`<option value="${a}">${b}</option>`).join("")}</select></label>`:`<div class="st">${FN[x.fn]}</div>`}
+   <label>Czas T: <b class="tv"></b><input type="range" class="tt" min="0.5" max="10" step="0.5"></label><div class="st"></div>`;
+   const leds=d.querySelectorAll(".leds i"),rd=d.querySelector(".tread"),bar=d.querySelector(".bar i"),tt=d.querySelector(".tt"),tv=d.querySelector(".tv"),fn=d.querySelector(".fn");
+   tt.value=x.T;tv.textContent=fmt(x.T)+" s";tt.oninput=()=>{x.T=+tt.value;tv.textContent=fmt(x.T)+" s";};
+   if(fn){fn.value=x.fn;fn.onchange=()=>{x.fn=fn.value;x.el=0;x.out=false;x.coil=false;buildAll(true);};}
+   benchRefs.push(()=>{leds[0].classList.toggle("on",x.coil);leds[1].classList.toggle("on",x.out);
+    const run=(x.fn==="ton"&&x.coil&&!x.out)||(x.fn==="tof"&&!x.coil&&x.out)||(x.fn==="tp"&&x.coil&&x.out);
+    const e=x.fn==="fl"?(x.coil?x.el%x.T:0):(run?x.el:0);
+    rd.textContent=`${fmt(e)} / ${fmt(x.T)} s`;bar.style.width=Math.min(100,e/x.T*100)+"%";d.querySelector(".st:last-child").innerHTML=stLines(k);});}
+  b.appendChild(d);}
+}
+function stLines(k){return contactsOf(k).map(e=>{const c=closed({...e,mode:null});return `${e.a}–${e.b} ${e.k.toUpperCase()}: <b class="${c?"on":""}">${c?"zwarty":"rozwarty"}</b>`;}).join("<br>");}
+function paintBench(){benchRefs.forEach(f=>f());
+ const w=$("warn");const sh=sc.motor&&sc.id==="il"&&sc.motor(dev)==="short";w.classList.toggle("show",!!sh);w.textContent=sh?"Uwaga: K1 i K2 załączone jednocześnie. W prawdziwym układzie to zwarcie dwóch faz w obwodzie silnika.":"";}
+
+/* ---------- options ---------- */
+function buildOpts(){const o=$("opts");o.innerHTML="";(sc.opts||[]).forEach(op=>{const b=document.createElement("button");b.textContent=op.label;b.setAttribute("aria-pressed",!!O[op.id]);
+ b.onclick=()=>{O[op.id]=!O[op.id];buildAll(true);};o.appendChild(b);});}
+function applyOpts(){const walk=s=>s.forEach(e=>{if(e.t==="p")e.b.forEach(walk);else if(e.t==="c"){e.mode=null;(sc.opts||[]).forEach(op=>{if(O[op.id]&&e.tag===op.tag)e.mode=op.mode;});}});paths.forEach(walk);}
+
+/* ---------- build ---------- */
+function buildAll(keep){
+ if(!keep){dev=sc.dev();hist=[];t0=tNow;mark=null;setPause(false);}
+ Object.values(dev).forEach(x=>{if(x.type==="btn"&&!keep)x.p=false;if(x.type==="relay"){x.coil=x.coil||false;x.out=x.coil;}if(x.type==="timer"){x.el=x.el||0;x.out=x.out||false;x.coil=x.coil||false;}});
+ paths=sc.paths();applyOpts();buildSch();solve();buildBench();buildOpts();paintAll();
+}
+function setTab(i,o){sc=SC[i];O=o||{};document.querySelectorAll("#tabs button").forEach((b,j)=>b.setAttribute("aria-selected",j===i));$("sub").textContent=sc.sub;buildAll(false);}
+$("tabs").innerHTML=SC.map((s,i)=>`<button role="tab" aria-selected="false"><b>${i+1}</b>${s.name}</button>`).join("");
+$("tabs").querySelectorAll("button").forEach((b,i)=>b.onclick=()=>setTab(i));
+$("reset").onclick=()=>buildAll(false);
+$("latch").onclick=()=>{latch=!latch;$("latch").setAttribute("aria-pressed",latch);if(!latch){Object.values(dev).forEach(x=>{if(x.type==="btn")x.p=false;});solve();}};
+
+/* ---------- explanation ---------- */
+let lastWhy="";
+function paintWhy(){const r=sc.why(dev,O);const key=r.s+r.li.join("|");if(key===lastWhy)return;lastWhy=key;
+ $("stat").className="stat "+r.c;$("stat").textContent=r.s;$("why").innerHTML=r.li.map(s=>`<li>${s}</li>`).join("");}
+
+/* ---------- timing chart ---------- */
+const cv=$("cv"),ctx=cv.getContext("2d");let cw=0,ch=0;
+function size(){const r=cv.getBoundingClientRect(),p=devicePixelRatio||1;cw=r.width;ch=r.height;cv.width=cw*p;cv.height=ch*p;ctx.setTransform(p,0,0,p,0,0);}
+new ResizeObserver(size).observe(cv);
+const PAL={l:["#c2410c","#0254a7","#be0062","#047857","#6d28d9","#b91c1c","#0e7490"],d:["#fb923c","#60a5fa","#ff4fa8","#34d399","#c4b5fd","#f87171","#22d3ee"]};
+let t0=0,paused=false,tv=0,span=20,mark=null,hov=null,drag=null,lw=178,x1=0;
+const SP=[5,10,20,40,60,120];
+function setPause(p){paused=p;$("cPause").setAttribute("aria-pressed",p);$("cPause").textContent=p?"Wznów wykres":"Zatrzymaj wykres";}
+$("cPause").onclick=()=>{setPause(!paused);};
+$("cLive").onclick=()=>setPause(false);
+$("cClr").onclick=()=>{mark=null;};
+const zoom=d=>{const i=SP.indexOf(span);span=SP[Math.max(0,Math.min(SP.length-1,i+d))];$("cLbl").textContent=`Okno: ${span} s`;};
+$("cIn").onclick=()=>zoom(-1);$("cOut").onclick=()=>zoom(1);
+const tAt=x=>tv-(1-(x-lw)/(x1-lw))*span;
+cv.addEventListener("wheel",ev=>{ev.preventDefault();zoom(ev.deltaY>0?1:-1);},{passive:false});
+cv.addEventListener("pointerdown",ev=>{const r=cv.getBoundingClientRect();drag={x:ev.clientX-r.left,tv,moved:false};cv.setPointerCapture(ev.pointerId);});
+cv.addEventListener("pointermove",ev=>{const r=cv.getBoundingClientRect(),x=ev.clientX-r.left;hov=x>=lw&&x<=x1?x:null;
+ if(drag&&Math.abs(x-drag.x)>4){drag.moved=true;if(!paused)setPause(true);const tmin=hist.length?hist[0].t:tNow;tv=Math.min(Math.max(tNow,t0+span),Math.max(tmin+span*0.5,drag.tv-(x-drag.x)/(x1-lw)*span));}});
+cv.addEventListener("pointerup",ev=>{if(drag&&!drag.moved&&hov!=null){const t=tAt(hov);if(t<=tNow&&t>=t0)mark=(mark!=null&&Math.abs(tx0(mark)-hov)<6)?null:snapT(t);}drag=null;});
+cv.addEventListener("pointerleave",()=>{hov=null;});
+const tx0=t=>lw+(x1-lw)*(1-(tv-t)/span);
+function valAt(i,t){let v=hist.length?hist[0].v[i]:false;for(const h of hist){if(h.t>t)break;v=h.v[i];}return v;}
+function snapT(t){let best=t,bd=6*span/(x1-lw);for(const h of hist){const d=Math.abs(h.t-t);if(d<bd){bd=d;best=h.t;}}return best;}
+const f2=v=>fmt(v,2);
+function chart(){
+ if(!cw)return;const sig=sc.sig,n=sig.length,top=26,bot=24;
+ const fig=cv.parentElement,want=n*48+top+bot+"px";if(fig.style.height!==want)fig.style.height=want;
+ const rh=(ch-top-bot)/n;if(!paused)tv=Math.max(tNow,t0+span);
+ const th=document.documentElement.dataset.theme,dark=th==="dark"||(th!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches),P=dark?PAL.d:PAL.l;
+ const bg=dark?"#0a1628":"#ffffff",pan=dark?"#11223d":"#f0f5fa",ink=dark?"#e6eef6":"#1e293b",mut=dark?"#9fb2c8":"#475569",grid=dark?"rgba(255,255,255,.16)":"rgba(15,41,83,.14)";
+ const narrow=cw<520;lw=narrow?Math.min(118,cw*.36):178;x1=cw-10;const tx=tx0;
+ ctx.clearRect(0,0,cw,ch);
+ sig.forEach((_,i)=>{ctx.fillStyle=i%2?pan:bg;ctx.fillRect(0,top+i*rh,cw,rh);});
+ // time grid: absolute seconds since tab start
+ const pxs=(x1-lw)/span,stp=[0.5,1,2,5,10,20].find(v=>v*pxs>=(narrow?30:22))||20,lab=[1,2,5,10,20,50].find(v=>v*pxs>=(narrow?56:46))||50;
+ ctx.font="600 12px Roboto,sans-serif";ctx.textAlign="center";
+ const ta=tv-span,tStart=Math.ceil((ta-t0)/stp)*stp;
+ for(let r=tStart;r<=tv-t0+1e-6;r+=stp){const x=tx(t0+r);if(x<lw||r<0)continue;const isL=Math.abs(r/lab-Math.round(r/lab))<1e-6;
+  ctx.strokeStyle=isL?(dark?"rgba(255,255,255,.3)":"rgba(15,41,83,.28)"):grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,ch-bot);ctx.stroke();
+  if(isL&&r>=0){ctx.fillStyle=mut;ctx.fillText(`${fmt(r,r%1?1:0)} s`,Math.min(Math.max(x,lw+12),x1-14),ch-7);}}
+ const hT=hov!=null?tAt(hov):null,showT=hT!=null&&hT<=tNow&&hT>=t0?hT:null;
+ sig.forEach(([lab],i)=>{const y0=top+i*rh,hi=y0+rh*0.2,lo=y0+rh*0.8,c=P[i%P.length],now=showT!=null?valAt(i,showT):(paused?valAt(i,tv):valAt(i,tNow));
+  ctx.textAlign="left";ctx.fillStyle=c;ctx.fillRect(6,y0+rh/2-7,6,14);
+  ctx.fillStyle=ink;ctx.font=(narrow?"600 12px":"600 14px")+" Roboto,sans-serif";
+  let L=lab;const maxw=lw-52;while(ctx.measureText(L).width>maxw&&L.length>4)L=L.slice(0,-2)+"…";ctx.fillText(L,18,y0+rh/2+5);
+  const px=lw-34,py=y0+rh/2-10;ctx.fillStyle=now?c:(dark?"#334155":"#e2e8f0");ctx.beginPath();ctx.roundRect(px,py,26,20,10);ctx.fill();
+  ctx.fillStyle=now?(dark?"#0a1628":"#fff"):mut;ctx.font="700 13px Oswald,sans-serif";ctx.textAlign="center";ctx.fillText(now?"1":"0",px+13,py+15);
+  ctx.strokeStyle=grid;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(lw,lo);ctx.lineTo(x1,lo);ctx.stroke();
+  if(!hist.length)return;
+  // segments inside window
+  const tA=Math.max(ta,hist[0].t),tB=Math.min(tv,tNow);if(tB<=tA)return;
+  const seg=[[tA,valAt(i,tA)]];for(const h of hist){if(h.t>tA&&h.t<tB&&h.v[i]!==seg[seg.length-1][1])seg.push([h.t,h.v[i]]);}seg.push([tB,seg[seg.length-1][1]]);
+  ctx.fillStyle=c;ctx.globalAlpha=dark?.35:.28;
+  for(let j=0;j<seg.length-1;j++)if(seg[j][1]){const a=tx(seg[j][0]),b=tx(seg[j+1][0]);ctx.fillRect(a,hi,b-a,lo-hi);}ctx.globalAlpha=1;
+  ctx.strokeStyle=c;ctx.lineWidth=3;ctx.lineJoin="miter";ctx.beginPath();
+  seg.forEach(([t,v],j)=>{const x=tx(t),y=v?hi:lo;if(j===0)ctx.moveTo(x,y);else{ctx.lineTo(x,seg[j-1][1]?hi:lo);ctx.lineTo(x,y);}});
+  ctx.stroke();ctx.lineWidth=1;
+ });
+ ctx.strokeStyle=grid;ctx.beginPath();ctx.moveTo(lw,top);ctx.lineTo(lw,ch-bot);ctx.stroke();
+ // header line: state
+ ctx.textAlign="left";ctx.font="600 13px Roboto,sans-serif";ctx.fillStyle=paused?"#d1112b":mut;
+ ctx.fillText(paused?`WYKRES ZATRZYMANY (koniec okna: ${fmt(tv-t0)} s)`:`na żywo, czas: ${fmt(tNow-t0)} s`,lw+4,16);
+ const lbl=(x,t,colr,txt2)=>{ctx.font="700 12px Roboto,sans-serif";const w=ctx.measureText(txt2).width+12;const bx=Math.min(Math.max(x-w/2,lw),x1-w);ctx.fillStyle=colr;ctx.beginPath();ctx.roundRect(bx,top+2,w,20,6);ctx.fill();ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText(txt2,bx+w/2,top+16);};
+ if(mark!=null){const x=tx(mark);if(x>=lw&&x<=x1){ctx.strokeStyle="#81002b";ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,ch-bot);ctx.stroke();ctx.setLineDash([]);if(showT==null)lbl(x,mark,"#81002b",`znacznik ${f2(mark-t0)} s`);}}
+ if(showT!=null){const st=snapT(showT),x=tx(st);ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,ch-bot);ctx.stroke();
+  lbl(x,st,"#0254a7",`t = ${f2(st-t0)} s`+(mark!=null?`   Δt = ${f2(Math.abs(st-mark))} s`:""));}
+}
+
+/* ---------- loop ---------- */
+let last=performance.now(),acc=0;
+function paintAll(){paintSch();paintBench();paintWhy();}
+function frame(now){
+ const dt=Math.min(0.1,(now-last)/1000);last=now;acc+=dt;
+ while(acc>=0.01){step(0.01);acc-=0.01;tNow+=0.01;const v=sc.sig.map(s=>!!s[1](dev));const lh=hist[hist.length-1];if(!lh||lh.v.join()!==v.join())hist.push({t:tNow,v});while(hist.length>2&&hist[1].t<tNow-300)hist.shift();}
+ paintAll();chart();requestAnimationFrame(frame);
+}
+
+/* ---------- exercises ---------- */
+const EX=[
+ {t:"NO czy NC?",tab:0,k:["Niczego nie naciskaj. Sprawdź, które lampki świecą.","Przytrzymaj S1, potem S2. Obserwuj zestyki na schemacie."],q:"Dlaczego H2 świeci, choć nikt nie nacisnął S2?",a:"S2 ma zestyk rozwierny NC. Jest on zwarty w stanie spoczynku, więc prąd płynie do H2 od razu. Naciśnięcie S2 rozwiera zestyk i lampka gaśnie. Zestyk NO działa odwrotnie: zwiera dopiero po naciśnięciu."},
+ {t:"Dwa zestyki, jeden przycisk",tab:0,k:["Naciśnij i przytrzymaj S3.","Porównaj lampki H3 i H4 przed i po naciśnięciu."],q:"Czy H3 i H4 mogą świecić jednocześnie? Dlaczego?",a:"Nie. Oba zestyki porusza ten sam popychacz (linia przerywana na schemacie). Gdy NO jest zwarty, NC jest rozwarty i odwrotnie. Tak buduje się np. przycisk, który jednocześnie wyłącza jedną rzecz i załącza drugą."},
+ {t:"Przekaźnik odwraca sygnał",tab:1,k:["Popatrz na wnętrze przekaźnika K1 na pulpicie.","Przytrzymaj S1 i obserwuj zworę, zestyki i lampki."],q:"Co się dzieje z H2 po naciśnięciu S1 i dlaczego mówimy, że zestyk NC realizuje funkcję NIE?",a:"Cewka K1 przyciąga zworę, a ta rozwiera zestyk NC 21–22, więc H2 gaśnie. Gdy sygnał wejściowy jest 1, lampka ma 0, i odwrotnie. To negacja. Zestyk NO 13–14 powtarza sygnał, czyli realizuje funkcję TAK."},
+ {t:"Podtrzymanie",tab:2,k:["Kliknij krótko START i od razu puść.","Prześledź na schemacie, którędy płynie prąd do cewki K1.","Naciśnij STOP."],q:"Co trzyma przekaźnik K1 po puszczeniu przycisku START?",a:"Zestyk K1 13–14 połączony równolegle z przyciskiem START. Gdy K1 zadziała, ten zestyk się zwiera i przejmuje rolę przycisku. Przekaźnik zasila sam siebie, aż STOP przerwie obwód. Po zaniku napięcia sieci K1 odpadnie i silnik sam nie ruszy, co jest ważne dla bezpieczeństwa."},
+ {t:"Praca impulsowa",tab:2,o:{hold:true},k:["Zestyk podtrzymujący jest usunięty.","Naciśnij krótko START, a potem przytrzymaj go dłużej."],q:"Jak teraz pracuje silnik i gdzie przydaje się taki układ?",a:"Silnik pracuje tylko, dopóki trzymasz START. Bez podtrzymania nie ma pamięci. Taką pracę impulsową stosuje się do ustawiania maszyn, np. powolnego dosuwania narzędzia, suwnic i bram przesuwnych."},
+ {t:"Kto wygrywa: START czy STOP?",tab:2,k:["Włącz przycisk Przyciski z zatrzaskiem w nagłówku.","Kliknij START (zostanie wciśnięty), a potem kliknij STOP."],q:"Silnik stoi, choć START jest wciśnięty. Dlaczego?",a:"STOP stoi w szereg przed całą resztą obwodu cewki. Jego rozwarcie odcina prąd niezależnie od tego, co dzieje się dalej. Mówimy, że układ ma priorytet wyłączania. W maszynach jest to obowiązkowe."},
+ {t:"Dlaczego STOP to NC?",tab:2,k:["Uruchom silnik przyciskiem START.","Włącz usterkę: pęknięty przewód przycisku STOP.","Spróbuj uruchomić silnik jeszcze raz."],q:"Co by się stało, gdyby STOP był zestykiem NO i pękł jego przewód?",a:"Przy STOP typu NC przerwa w przewodzie działa jak naciśnięcie STOP: maszyna staje i nie da się jej uruchomić. Usterka jest od razu widoczna i bezpieczna. Gdyby STOP był NO, pęknięty przewód nie dałby żadnego objawu, a w razie zagrożenia nie dałoby się zatrzymać maszyny."},
+ {t:"Opóźnione załączenie",tab:3,tm:{fn:"ton",T:3},k:["Funkcja TON, T = 3 s.","Przytrzymaj S1 przez około 1 s i puść. Potem przytrzymaj go przez 5 s.","Porównaj przebiegi na wykresie."],q:"Dlaczego przy krótkim naciśnięciu H1 w ogóle się nie zaświeciła?",a:"Czasówka TON przełącza zestyki dopiero, gdy cewka jest zasilana nieprzerwanie przez czas T. Puszczenie S1 wcześniej zeruje odliczanie. Na wykresie widać, że wyjście pojawia się T sekund po zboczu narastającym cewki i znika razem z nią."},
+ {t:"Opóźnione wyłączenie",tab:3,tm:{fn:"tof",T:5},k:["Funkcja TOF, T = 5 s.","Naciśnij krótko S1.","Zmierz na wykresie, jak długo świeci H1."],q:"Podaj dwa przykłady z życia, gdzie działa taka czasówka.",a:"Automat schodowy: światło na klatce gaśnie kilka minut po naciśnięciu przycisku. Wentylator w łazience, który pracuje jeszcze chwilę po zgaszeniu światła. Wentylator chłodzący, który działa po wyłączeniu urządzenia."},
+ {t:"Lampa ostrzegawcza",tab:3,tm:{fn:"fl",T:0.5},k:["Funkcja praca cykliczna, T = 0,5 s.","Włącz zatrzask przycisków i kliknij S1.","Zmień czas T na 1,5 s."],q:"Jaki jest okres migania lampki H1 przy T = 0,5 s?",a:"Lampka świeci 0,5 s i nie świeci 0,5 s, więc okres wynosi 1 s, a częstotliwość 1 Hz. H2 na zestyku NC miga dokładnie w przeciwfazie."},
+ {t:"Blokada wzajemna",tab:4,k:["Uruchom bieg w lewo (S1), potem naciśnij S2 PRAWO.","Zatrzymaj STOP i uruchom bieg w prawo.","Włącz Usuń blokadę i naciśnij S1 i S2 po kolei."],q:"Po co zestyk NC K2 w obwodzie cewki K1 i NC K1 w obwodzie cewki K2?",a:"Każdy stycznik po załączeniu rozwiera swój zestyk NC w obwodzie drugiego, więc drugi nie może się załączyć. K1 i K2 zamieniają kolejność faz silnika. Gdyby zadziałały oba, nastąpiłoby zwarcie międzyfazowe. W praktyce dodaje się też blokadę mechaniczną i blokadę przyciskami."},
+ {t:"Rozruch sekwencyjny",tab:5,k:["Naciśnij START i obserwuj odliczanie KT1.","Uruchom jeszcze raz i naciśnij STOP w trakcie odliczania.","Zmień czas T i powtórz."],q:"Dlaczego w zakładach nie uruchamia się wszystkich silników jednocześnie?",a:"Silnik indukcyjny pobiera przy rozruchu prąd nawet 5–7 razy większy od znamionowego. Wiele rozruchów naraz sumuje te prądy i może wyzwolić zabezpieczenia albo spowodować spadek napięcia w sieci. Poza tym procesy często muszą ruszać w kolejności, np. najpierw przenośnik odbierający, potem podający."},
+ {t:"Zadanie projektowe",tab:5,k:["Narysuj w zeszycie układ, w którym po naciśnięciu START przez 5 s miga lampka ostrzegawcza H1, a dopiero potem rusza silnik M1.","Użyj podtrzymania, jednej czasówki TON i przycisku STOP.","Sprawdź swój pomysł z układem nr 6."],q:"Gdzie umieścisz lampkę i jaki zestyk czasówki ją wyłączy?",a:"Przykładowe rozwiązanie: START i podtrzymanie K1 jak w układzie 6. K1 zasila cewkę KT1 (TON, 5 s). Lampka H1 jest zasilana przez zestyk NO K1 i szeregowy zestyk NC KT1 15–16, a miganie daje druga czasówka lub lampka migająca. Zestyk NO KT1 15–18 załącza stycznik K2 silnika M1. Po upływie 5 s rozwiera się NC KT1 i lampka gaśnie, a jednocześnie rusza silnik."}
+];
+$("cards").innerHTML=EX.map((x,j)=>`<article class="pan card"><h3><span class="num">${j+1}</span>${x.t}</h3><ol>${x.k.map(s=>`<li>${s}</li>`).join("")}</ol><p class="q"><b>Pytanie:</b> ${x.q}</p><details><summary>Wyjaśnienie</summary><p>${x.a}</p></details><button class="go" data-j="${j}">Uruchom ćwiczenie</button></article>`).join("");
+$("cards").addEventListener("click",ev=>{const b=ev.target.closest(".go");if(!b)return;const x=EX[b.dataset.j];
+ setTab(x.tab,{...(x.o||{})});if(x.tm){Object.assign(dev.KT1,x.tm,{el:0,out:false,coil:false});buildAll(true);}
+ document.querySelector(".tabs").scrollIntoView({behavior:RM.matches?"auto":"smooth"});});
+
+/* ---------- theory timing diagrams ---------- */
+(function(){const s=$("tdiag"),rows=[["ton","TON"],["tof","TOF"],["tp","Impuls"],["fl","Miganie"]];const x0=80,x1=510,u=(x1-x0)/26;const X=t=>x0+t*u;
+ const inp=[[0,0],[2,1],[12,0]],T=3;
+ let h=`<text x="4" y="22">wejście</text><path d="M${X(0)} 30H${X(2)}V12H${X(12)}V30H${X(26)}" fill="none" stroke="var(--pot)" stroke-width="2.5"/>`;
+ const seg={ton:[[0,0],[5,1],[12,0]],tof:[[0,0],[2,1],[15,0]],tp:[[0,0],[2,1],[5,0]],fl:[[0,0],[2,1],[5,0],[8,1],[11,0]]};
+ rows.forEach(([k,n],i)=>{const yb=88+i*56,yt=yb-18;let d=`M${X(0)} ${yb}`;let lv=0;seg[k].forEach(([t,v])=>{d+=`H${X(t)}V${v?yt:yb}`;lv=v;});d+=`H${X(26)}`;
+  h+=`<text x="4" y="${yb-4}">${n}</text><path d="${d}" fill="none" stroke="var(--cy)" stroke-width="2.5"/>`;});
+ h+=`<path d="M${X(2)} 40V280M${X(12)} 40V280" stroke="var(--line)" stroke-dasharray="3 3"/>`;
+ h+=`<text x="${X(3.5)}" y="${88-24}" text-anchor="middle">T</text><text x="${X(13.5)}" y="${144-24}" text-anchor="middle">T</text><text x="${X(3.5)}" y="${200-24}" text-anchor="middle">T</text><text x="${X(3.5)}" y="${256-24}" text-anchor="middle">T</text><text x="${X(6.5)}" y="${256-24}" text-anchor="middle">T</text>`;
+ h+=`<text x="${X(26)}" y="296" text-anchor="end">czas →</text>`;
+ s.innerHTML=h;})();
+
+setTab(0);
+requestAnimationFrame(t=>{last=t;requestAnimationFrame(frame);});
+}
+</script>
+</body>
+</html>

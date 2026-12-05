@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Symulator regulatora PID</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday technical: a lab bench tool for automation lessons at ZSPM Katowice
+   IDEA the school's own site: navy top band with the griffin logo, white page, pale blue panels, print-shop CMYK accents
+   PICTURE the tank, filling and draining live, beside a zoomable two-trace trend recorder
+   COLOUR ZSPM navy #0f2953, school blue #0254a7, cyan #079cde, magenta #e7017f, orange #fb9902, panels #f0f5fa
+   TYPE Oswald for titles and readouts + Roboto, as on zspm.pl
+   LAYOUT laptop: band with logo and controls, then tank | trend, three panels below; phone: stacked */
+:root{color-scheme:light dark;--navy:#0f2953;--bg:light-dark(#ffffff,#0a1628);--ink:light-dark(#1e293b,#e6eef6);--head:light-dark(#0f2953,#ffffff);--mut:light-dark(#475569,#9fb2c8);--pan:light-dark(#f0f5fa,#11223d);--line:light-dark(#d5e0ec,#22395c);--wat:#0254a7;--wat2:light-dark(#079cde,#38b6f0);--sp:light-dark(#e7017f,#ff4fa8);--u:light-dark(#d97f00,#fb9902);--p:light-dark(#7b06c4,#b68cff);--i:light-dark(#12a651,#3fd68a);--d:light-dark(#81898d,#a9b4ba);--glass:light-dark(#e6f1fb,#102a48)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,2.5vw,32px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--navy);color:#fff;padding-block:16px;border-bottom:4px solid var(--wat2)}
+.brand{display:flex;align-items:center;gap:18px}
+.brand img{height:64px;width:auto;filter:brightness(0) invert(1);flex:none}
+h2,.read b,.met dd,.ctl output{color:var(--head)}
+footer{background:var(--navy);color:#c9d6e8;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+@media(max-width:600px){.brand img{height:48px}.brand{gap:12px}}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+h1{font:700 clamp(30px,4vw,44px)/1.05 Oswald,"Arial Narrow",sans-serif;letter-spacing:-.01em;margin:0}
+header p{margin:2px 0 0;opacity:.9;font-size:15px}
+.run{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select{font:600 16px Roboto,sans-serif;min-height:44px;border-radius:8px;cursor:pointer}
+.run button{background:#fff;color:var(--navy);border:0;padding:0 18px}
+.run button.on{background:#81002b;color:#fff;box-shadow:inset 0 0 0 2px #fff}
+.run select{background:var(--navy);color:#fff;border:2px solid #fff;padding:0 10px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--sp);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2fr);gap:20px;align-items:stretch}
+.tank{position:relative;background:var(--pan);border:1px solid var(--line);border-radius:12px;min-height:420px}
+.tank svg{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.trend{display:flex;flex-direction:column;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.2em,1fr));gap:4px 16px;margin-bottom:6px}
+.read div{font-size:13px;color:var(--mut)}
+.read b{display:block;font:700 26px/1.1 Oswald,"Arial Narrow",sans-serif;color:var(--ink);white-space:nowrap}
+.read .h b{color:var(--wat2)}.read .s b{color:var(--sp)}.read .c b{color:var(--u)}
+.fig{position:relative;flex:1;min-height:340px}.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mut);margin-top:6px}
+.legend button{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;font:500 13px Roboto,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:18px}
+.legend button[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.zbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 8px}
+.zbar button{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:0 12px;min-width:44px}
+.zbar button:hover{border-color:var(--wat)}
+.zbar .tog[aria-pressed=true]{background:var(--wat);color:#fff;border-color:var(--wat)}
+#zLbl{font:700 18px Oswald,"Arial Narrow",sans-serif;padding:0 6px;white-space:nowrap}
+.fig canvas{touch-action:pan-y;cursor:grab}
+.legend i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:20px}
+.pan{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+h2{font:700 24px/1.1 Oswald,"Arial Narrow",sans-serif;margin:0 0 10px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;margin-bottom:10px}
+.ctl label{font-weight:600}
+.ctl output{font:700 20px Oswald,"Arial Narrow",sans-serif;white-space:nowrap;text-align:right}
+.ctl input{grid-column:1/-1;width:100%}
+.ctl small{grid-column:1/-1;color:var(--mut);font-size:13px;line-height:1.35}
+input[type=range]{-webkit-appearance:none;appearance:none;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--wat);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--wat)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--wat);border:3px solid var(--bg)}
+#sp::-webkit-slider-thumb{background:var(--sp);box-shadow:0 0 0 1px var(--sp)}
+#sp::-moz-range-thumb{background:var(--sp)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+.chips button,.pan>button,.tog{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:0 14px}
+.chips button:hover,.pan>button:hover,.tog:hover{border-color:var(--wat)}
+.tog[aria-pressed=true]{background:var(--wat);color:#fff;border-color:var(--wat)}
+.met{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:0}
+.met dt{color:var(--mut)}.met dd{margin:0;font:700 20px Oswald,"Arial Narrow",sans-serif;text-align:right;white-space:nowrap}
+.note{font-size:13px;color:var(--mut);margin:12px 0 0}
+.eq{font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:10px 0 0;overflow-x:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.learn{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:20px}
+.swipe{display:none}@media(max-width:660px){.swipe{display:block}}
+.nowg{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}.nowg h3{margin-top:0}
+@media(max-width:800px){.nowg{grid-template-columns:minmax(0,1fr)}}
+.loopbox svg{display:block;width:100%;max-width:1000px;min-width:620px;height:auto;margin:0 auto}
+h3{font:600 19px/1.2 Oswald,"Arial Narrow",sans-serif;color:var(--head);margin:14px 0 8px}
+.stat{font-weight:700;padding:8px 12px;border-radius:8px;margin:0 0 8px;border-left:5px solid var(--wat2);background:var(--bg)}
+.stat.ok{border-color:#12a651}.stat.warn{border-color:#fb9902}.stat.bad{border-color:var(--sp)}
+.why{margin:0;padding-left:18px;font-size:15px;line-height:1.45;min-height:9.5em}.why li{margin-bottom:5px}
+.bars{display:grid;gap:6px}
+.br{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4em;gap:8px;align-items:center;font-size:14px}
+.br output{text-align:right;font-weight:700;white-space:nowrap}
+.tr{position:relative;height:14px;background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.tr b{position:absolute;top:0;bottom:0;border-radius:2px}
+.tr .z{position:absolute;top:-2px;bottom:-2px;left:33.33%;width:2px;background:var(--mut)}
+.block{margin-top:36px}
+.sec{font-size:clamp(26px,3vw,34px);margin-bottom:6px}
+.lead{margin:0 0 14px;color:var(--mut);max-width:70ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
+.card{display:flex;flex-direction:column}
+.card h3{display:flex;gap:10px;align-items:center;margin-top:0}
+.num{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--wat);color:#fff;font-size:16px}
+.card ol{padding-left:20px;margin:0 0 8px;font-size:15px}
+.q{font-size:15px;margin:0 0 8px}
+details{margin:0 0 12px;font-size:15px}summary{cursor:pointer;font-weight:700;color:var(--wat2);min-height:32px}
+.go{margin-top:auto;background:var(--wat);color:#fff;border:0;padding:0 16px;align-self:flex-start}
+.go:hover{background:var(--navy)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.tcard{border-top:5px solid var(--p)}.tcard.i{border-top-color:var(--i)}.tcard.d{border-top-color:var(--d)}
+.tcard h3{margin-top:0}.tcard p{font-size:15px;margin:0 0 8px}
+.f{font:600 18px Roboto,sans-serif;color:var(--head)}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.duo h3{margin-top:0}
+.steps{padding-left:20px;font-size:15px}.steps li{margin-bottom:6px}
+.gl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:0;font-size:15px}
+.gl dt{font-weight:700;color:var(--head)}.gl dd{margin:0}
+@media(max-width:900px){.learn,.duo{grid-template-columns:minmax(0,1fr)}.trio{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.gl{grid-template-columns:minmax(0,1fr)}.gl dd{margin-bottom:6px}}
+@media(max-width:900px){.panels{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.panels .pan:last-child{grid-column:1/-1}}
+@media(max-width:700px){.main{grid-template-columns:minmax(0,1fr)}.tank{min-height:340px}.panels{grid-template-columns:minmax(0,1fr)}.fig{min-height:300px}}
+@media(prefers-reduced-motion:reduce){.wave{display:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="brand"><img src="data:image/png;base64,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" alt="Logo ZSPM Katowice"><div><h1>Symulator regulatora PID</h1><p>Regulacja poziomu wody w zbiorniku. Kliknij zbiornik, aby ustawić nową wartość zadaną.</p></div></div>
+  <div class="run">
+    <button id="play" class="on">Pauza</button>
+    <button id="reset">Reset</button>
+    <select id="speed" aria-label="Prędkość symulacji"><option value="1">1×</option><option value="2">2×</option><option value="5" selected>5×</option><option value="10">10×</option></select>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <section class="main">
+    <div class="tank"><svg id="tk" viewBox="0 0 320 450" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Zbiornik z wodą"></svg></div>
+    <div class="trend">
+      <div class="read">
+        <div class="h">Poziom h<b id="rH">–</b></div>
+        <div class="s">Zadana<b id="rS">–</b></div>
+        <div class="c">Sterowanie u<b id="rU">–</b></div>
+        <div>Uchyb e<b id="rE">–</b></div>
+        <div>Czas<b id="rT">–</b></div>
+      </div>
+      <div class="zbar">
+        <button id="zOut" aria-label="Oddal">−</button><button id="zIn" aria-label="Przybliż">+</button>
+        <span id="zLbl">Okno: 120 s</span>
+        <button id="zAll">Cały przebieg</button><button id="zLive" class="tog" aria-pressed="true">Na żywo</button><button id="zY" class="tog" aria-pressed="false">Dopasuj oś Y</button>
+      </div>
+      <div class="fig"><canvas id="cv" aria-label="Wykres poziomu i sterowania"></canvas></div>
+      <div class="legend" aria-label="Pokaż lub ukryj przebiegi">
+        <button data-k="h" aria-pressed="true"><i style="background:var(--wat2)"></i>poziom</button>
+        <button data-k="sp" aria-pressed="true"><i style="background:var(--sp)"></i>wartość zadana</button>
+        <button data-k="u" aria-pressed="true"><i style="background:var(--u)"></i>sterowanie u</button>
+        <button data-k="p" aria-pressed="true"><i style="background:var(--p)"></i>człon P</button>
+        <button data-k="i" aria-pressed="true"><i style="background:var(--i)"></i>człon I</button>
+        <button data-k="d" aria-pressed="true"><i style="background:var(--d)"></i>człon D</button>
+      </div>
+      <p class="hint">Kółko myszy lub dwa palce przybliżają, przeciąganie przesuwa w czasie, dwuklik wraca do widoku 120 s. Najedź lub dotknij wykresu, żeby odczytać wartości członów.</p>
+    </div>
+  </section>
+
+  <section class="learn">
+    <div class="pan loopbox">
+      <h2>Pętla regulacji na żywo</h2>
+      <div class="scroll"><svg id="loop" viewBox="0 0 890 262" role="img" aria-label="Schemat pętli regulacji z bieżącymi wartościami"></svg></div>
+      <p class="note swipe">Przesuń schemat w bok, aby zobaczyć całość.</p>
+      <p class="note">Regulator nie wie, ile wody wypływa ani czy jest przeciek. Widzi tylko pomiar poziomu i porównuje go z wartością zadaną. To jest ujemne sprzężenie zwrotne.</p>
+    </div>
+    <div class="pan now">
+      <h2>Co się teraz dzieje i dlaczego?</h2>
+      <div class="nowg"><div>
+      <p id="stat" class="stat"></p>
+      <ul id="why" class="why"></ul></div><div>
+      <h3>Z czego składa się sterowanie u</h3>
+      <div id="bars" class="bars"></div>
+      <p class="note">u = P + I + D. Pompa umie pracować tylko w zakresie 0–100%, więc suma jest obcinana.</p></div></div>
+    </div>
+  </section>
+
+  <section class="panels">
+    <div class="pan">
+      <h2>Regulator</h2>
+      <div class="chips" id="presets"></div>
+      <div class="ctl"><label for="kp">Kp, wzmocnienie</label><output id="okp"></output><input id="kp" type="range" min="0" max="20" step="0.1"><small>Reaguje na bieżący uchyb. <span id="hkp"></span></small></div>
+      <div class="ctl"><label for="ki">Ki, całkowanie</label><output id="oki"></output><input id="ki" type="range" min="0" max="2" step="0.01"><small>Sumuje uchyb w czasie i usuwa go do zera. <span id="hki"></span></small></div>
+      <div class="ctl"><label for="kd">Kd, różniczkowanie</label><output id="okd"></output><input id="kd" type="range" min="0" max="15" step="0.1"><small>Hamuje szybkie zmiany poziomu. <span id="hkd"></span></small></div>
+      <div class="row"><button class="tog" id="aw" aria-pressed="true">Anti-windup</button></div>
+      <p class="note">Anti-windup zatrzymuje całkowanie, gdy pompa jest w nasyceniu (0% lub 100%).</p>
+    </div>
+    <div class="pan">
+      <h2>Proces i zakłócenia</h2>
+      <div class="ctl"><label for="sp">Wartość zadana</label><output id="osp"></output><input id="sp" type="range" min="0.1" max="1.9" step="0.01"></div>
+      <div class="ctl"><label for="vo">Zawór odpływu</label><output id="ovo"></output><input id="vo" type="range" min="0" max="100" step="1"><small>Odbiór wody przez instalację. Zmiana w trakcie to zakłócenie.</small></div>
+      <div class="ctl"><label for="nz">Szum czujnika</label><output id="onz"></output><input id="nz" type="range" min="0" max="5" step="0.1"><small>Losowe zakłócenia pomiaru poziomu.</small></div>
+      <div class="ctl"><label for="del">Opóźnienie dopływu</label><output id="odel"></output><input id="del" type="range" min="0" max="3" step="0.1"><small>Czas, zanim woda z pompy dopłynie rurą do zbiornika. Większe opóźnienie łatwiej wywołuje drgania.</small></div>
+      <div class="row">
+        <button class="tog" id="leak" aria-pressed="false">Przeciek</button>
+        <button class="tog" id="bucket">Wlej wiadro (+15 cm)</button>
+      </div>
+    </div>
+    <div class="pan">
+      <h2>Jakość regulacji</h2>
+      <dl class="met">
+        <dt>Przeregulowanie</dt><dd id="mOs">–</dd>
+        <dt>Czas narastania (10–90%)</dt><dd id="mTr">–</dd>
+        <dt>Czas regulacji (±2%)</dt><dd id="mTs">–</dd>
+        <dt>Uchyb ustalony</dt><dd id="mEs">–</dd>
+        <dt>Całka |e| (IAE)</dt><dd id="mIae">–</dd>
+      </dl>
+      <p class="note">Liczone od ostatniej zmiany wartości zadanej.</p>
+      <div class="eq">u(t) = Kp·e + Ki·∫e dt − Kd·dh/dt<br>A·dh/dt = Q<sub>max</sub>·u − a·x·√(2gh)</div>
+      <p class="note">Zbiornik 0,5 m², wysokość 2 m, pompa do 80 l/s z bezwładnością 1 s. Odpływ zależy od √h (prawo Torricellego), więc obiekt jest nieliniowy. D liczone z pomiaru, z filtrem 0,5 s.</p>
+    </div>
+  </section>
+  <section class="block">
+    <h2 class="sec">Ćwiczenia krok po kroku</h2>
+    <p class="lead">Każde ćwiczenie ustawia symulator za Ciebie. Wykonaj kroki, odpowiedz na pytanie, a dopiero potem rozwiń wyjaśnienie.</p>
+    <div class="cards" id="cards"></div>
+  </section>
+  <section class="block">
+    <h2 class="sec">Teoria w pigułce</h2>
+    <div class="trio">
+      <div class="pan tcard p"><h3>P, czyli teraźniejszość</h3><p class="f">u<sub>P</sub> = Kp · e</p><p>Im większy brak wody teraz, tym mocniej pracuje pompa. Jak kierowca, który hamuje tym mocniej, im bliżej jest przeszkody.</p><p><b>Za małe Kp:</b> wolno i duży uchyb ustalony.<br><b>Za duże Kp:</b> nerwowo, przeregulowanie, drgania.</p></div>
+      <div class="pan tcard i"><h3>I, czyli przeszłość</h3><p class="f">u<sub>I</sub> = Ki · ∫ e dt</p><p>Sumuje uchyb w czasie. Pamięta, jak długo brakowało wody, i dokręca pompę coraz mocniej, aż uchyb zniknie. To jedyny człon, który usuwa uchyb ustalony.</p><p><b>Za małe Ki:</b> uchyb znika bardzo powoli.<br><b>Za duże Ki:</b> przeregulowanie, oscylacje, windup.</p></div>
+      <div class="pan tcard d"><h3>D, czyli przyszłość</h3><p class="f">u<sub>D</sub> = −Kd · dh/dt</p><p>Patrzy, jak szybko zmienia się poziom, i hamuje z wyprzedzeniem, zanim poziom dojdzie do celu. Działa jak amortyzator.</p><p><b>Za małe Kd:</b> brak tłumienia drgań.<br><b>Za duże Kd:</b> wzmacnia szum czujnika, pompa szarpie.</p></div>
+    </div>
+    <div class="duo">
+      <div class="pan">
+        <h3>Jak stroić regulator w praktyce</h3>
+        <ol class="steps">
+          <li>Wyzeruj Ki i Kd. Zwiększaj Kp, aż poziom szybko rośnie, a przeregulowanie jest małe. Uchyb ustalony na tym etapie jest normalny.</li>
+          <li>Dodawaj Ki małymi krokami, aż uchyb ustalony znika w rozsądnym czasie. Gdy pojawią się drgania, cofnij się.</li>
+          <li>Jeśli przeregulowanie jest za duże, dodaj trochę Kd. Sprawdź, czy przy szumie czujnika pompa nie szarpie.</li>
+          <li>Sprawdź układ zakłóceniami: zmień zawór odpływu, włącz przeciek, wlej wiadro.</li>
+        </ol>
+        <p class="note">W symulatorze D liczone jest z pomiaru, a nie z uchybu. Dzięki temu skok wartości zadanej nie daje szarpnięcia sterowania. Tak robi większość regulatorów przemysłowych.</p>
+      </div>
+      <div class="pan">
+        <h3>Słowniczek</h3>
+        <dl class="gl">
+          <dt>Obiekt regulacji</dt><dd>To, czym sterujemy: zbiornik z pompą i odpływem.</dd>
+          <dt>Wartość zadana (SP)</dt><dd>Poziom, który chcemy utrzymać.</dd>
+          <dt>Wielkość regulowana (PV)</dt><dd>Zmierzony poziom wody h.</dd>
+          <dt>Uchyb e</dt><dd>e = SP − PV. Dodatni, gdy wody jest za mało.</dd>
+          <dt>Sygnał sterujący u</dt><dd>Moc pompy w procentach, wynik regulatora.</dd>
+          <dt>Zakłócenie</dt><dd>Wszystko, co zmienia poziom poza regulatorem: odpływ, przeciek, wiadro.</dd>
+          <dt>Uchyb ustalony</dt><dd>Uchyb, który zostaje po zakończeniu stanów przejściowych.</dd>
+          <dt>Przeregulowanie</dt><dd>O ile procent poziom przeskoczył wartość zadaną.</dd>
+          <dt>Czas regulacji</dt><dd>Czas, po którym poziom zostaje w pasie ±2% wokół celu.</dd>
+          <dt>Nasycenie</dt><dd>Regulator chce więcej niż 100% albo mniej niż 0%, a pompa tyle nie da.</dd>
+          <dt>Windup</dt><dd>Narastanie całki podczas nasycenia. Anti-windup je blokuje.</dd>
+          <dt>Opóźnienie transportowe</dt><dd>Czas, zanim woda z pompy dopłynie rurą do zbiornika.</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+</div></main>
+
+<footer class="band"><div class="wrap"><span>Zespół Szkół Poligraficzno-Mechanicznych im. Armii Krajowej w Katowicach</span><span>Pomoc dydaktyczna do zajęć z automatyki</span></div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const A=0.5,HMAX=2,QMAX=0.08,AOUT=0.02,G=9.81,DT=0.02,KEEP=1200,TF=0.5;
+const PRE=[["Tylko P",2,0,0],["PI",3,0.1,0],["PID zrównoważony",4,0.2,3],["Szybki PID",6,0.4,3],["Oscylacyjny",3,1.5,0]];const TP=1;
+const S={};
+const cfg={kp:4,ki:0.2,kd:3,sp:1.2,vo:50,nz:0.2,del:1,aw:true,leak:false};
+function reset(h0=0.4){Object.assign(S,{t:0,h:h0,q:0,buf:[],rate:0,I:0,D:0,prev:null,u:0,P:0,qo:0,meas:h0,hist:[],step:{t0:0,h0:h0,sp:cfg.sp,max:-1,min:9,t10:null,t90:null,ts:null,iae:0}})}
+function newStep(){S.step={t0:S.t,h0:S.h,sp:cfg.sp,max:-1,min:9,t10:null,t90:null,ts:null,iae:0}}
+let seed=7;const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647};
+const gauss=()=>Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(2*Math.PI*rnd());
+function tick(){
+  const m=S.h+gauss()*cfg.nz/100;S.meas=m;
+  const e=cfg.sp-m;
+  const dm=S.prev==null?0:(m-S.prev)/DT;S.prev=m;
+  S.D+=DT/(DT+TF)*(-cfg.kd*dm-S.D);
+  S.P=cfg.kp*e;
+  const raw=S.P+S.I+S.D,u=Math.min(1,Math.max(0,raw));
+  if(!cfg.aw||raw===u||(raw>1&&e<0)||(raw<0&&e>0))S.I+=cfg.ki*e*DT;
+  S.u=u;
+  S.buf.push(u);const nd=Math.round(cfg.del/DT);while(S.buf.length>nd+1)S.buf.shift();const ud=S.buf.length>nd?S.buf[0]:0;
+  S.q+=DT/(DT+TP)*(QMAX*ud-S.q);S.qi=S.q;const h0=S.h;
+  S.qo=AOUT*(cfg.vo/100)*Math.sqrt(2*G*Math.max(S.h,0))+(cfg.leak?0.012*Math.sqrt(Math.max(S.h,0)):0);
+  S.h=Math.min(HMAX,Math.max(0,S.h+DT*(S.qi-S.qo)/A));S.rate+=DT/(DT+1)*((S.h-h0)/DT-S.rate);
+  S.t+=DT;
+  const st=S.step,d=st.sp-st.h0,err=st.sp-S.h;
+  st.iae+=Math.abs(err)*DT;st.max=Math.max(st.max,S.h);st.min=Math.min(st.min,S.h);
+  if(Math.abs(d)>1e-3){const f=(S.h-st.h0)/d;if(st.t10==null&&f>=0.1)st.t10=S.t;if(st.t90==null&&f>=0.9)st.t90=S.t}
+  if(Math.abs(err)>Math.max(0.02*Math.abs(d),0.005))st.ts=S.t;
+}
+function record(){S.hist.push([S.t,S.meas,cfg.sp,S.u,S.P,S.I,S.D]);if(S.hist[0][0]<S.t-KEEP-60)S.hist=S.hist.filter(p=>p[0]>=S.t-KEEP)}
+
+/* tank drawing */
+const tk=$("tk"),TX=70,TW=170,TY=60,TH=310,yOf=h=>TY+TH-h/HMAX*TH;
+let ticks="";for(let k=0;k<=8;k++){const y=yOf(k*0.25);ticks+=`<line x1="${TX+TW}" x2="${TX+TW+(k%2?6:12)}" y1="${y}" y2="${y}" stroke="var(--mut)"/>`+(k%2?"":`<text x="${TX+TW+16}" y="${y+4}" font-size="12" fill="var(--mut)">${(k*0.25).toFixed(1).replace(".",",")} m</text>`)}
+tk.innerHTML=`<defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--wat2)"/><stop offset="1" stop-color="var(--wat)"/></linearGradient>
+<clipPath id="tc"><rect x="${TX}" y="${TY}" width="${TW}" height="${TH}" rx="10"/></clipPath></defs>
+<rect x="${TX-8}" y="${TY+TH-4}" width="${TW+16}" height="14" rx="3" fill="var(--line)"/>
+<path d="M14 26 H${TX+40} V${TY+6}" fill="none" stroke="var(--mut)" stroke-width="12" stroke-linecap="round"/>
+<circle cx="30" cy="26" r="16" fill="var(--bg)" stroke="var(--mut)" stroke-width="3"/><path id="imp" d="M30 14 L30 38 M18 26 L42 26" stroke="var(--u)" stroke-width="4"/>
+<text x="54" y="14" font-size="13" fill="var(--mut)">pompa</text>
+<rect id="jet" x="${TX+36}" y="${TY+6}" width="8" height="0" fill="var(--wat2)" opacity=".85" clip-path="url(#tc)"/>
+<rect x="${TX}" y="${TY}" width="${TW}" height="${TH}" rx="10" fill="var(--glass)"/>
+<g clip-path="url(#tc)"><rect id="wat" x="${TX}" width="${TW}" y="${TY+TH}" height="0" fill="url(#wg)"/>
+<path id="wav" class="wave" fill="var(--wat2)" opacity=".7"/>
+<rect x="${TX+10}" y="${TY}" width="14" height="${TH}" fill="#fff" opacity=".14"/></g>
+<rect x="${TX}" y="${TY}" width="${TW}" height="${TH}" rx="10" fill="none" stroke="var(--mut)" stroke-width="3"/>
+${ticks}
+<line id="spl" x1="${TX-14}" x2="${TX+TW}" stroke="var(--sp)" stroke-width="2.5" stroke-dasharray="7 5"/>
+<path id="spa" fill="var(--sp)"/>
+<path d="M${TX+TW-30} ${TY+TH} V${TY+TH+28} H300" fill="none" stroke="var(--mut)" stroke-width="12"/>
+<g id="vlv" transform="translate(${TX+TW+30} ${TY+TH+28})"><circle r="11" fill="var(--bg)" stroke="var(--mut)" stroke-width="3"/><line id="vh" x1="-9" x2="9" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/></g>
+<rect id="out" x="302" y="${TY+TH+24}" width="0" height="8" fill="var(--wat2)"/>
+<text x="${TX+TW+18}" y="${TY+TH+56}" font-size="13" fill="var(--mut)">odpływ</text>
+<text id="ovf" opacity="0" x="${TX+TW/2}" y="${TY-8}" text-anchor="middle" font-size="16" font-weight="700" fill="var(--sp)">PRZELEW!</text>
+<g id="drip" opacity="0"><path d="M${TX+20} ${TY+TH+6} q4 10 0 14 q-4 -4 0 -14z" fill="var(--wat2)"/><text x="${TX-8}" y="${TY+TH+40}" font-size="13" fill="var(--sp)">przeciek</text></g>`;
+const el={wat:$("wat"),wav:$("wav"),jet:$("jet"),spl:$("spl"),spa:$("spa"),imp:$("imp"),vh:$("vh"),out:$("out"),drip:$("drip")};
+let ang=0;
+function drawTank(now){
+  const y=yOf(S.h),amp=1.5+S.u*3;
+  el.wat.setAttribute("y",y);el.wat.setAttribute("height",TY+TH-y+2);
+  let d=`M${TX} ${y}`;for(let x=0;x<=TW;x+=10)d+=` L${TX+x} ${y+Math.sin(x/18+now/300)*amp}`;el.wav.setAttribute("d",d+` L${TX+TW} ${y+6} L${TX} ${y+6}Z`);
+  const qf=S.q/QMAX;el.jet.setAttribute("height",qf>0.005?y-TY-6:0);el.jet.setAttribute("width",2+qf*12);el.jet.setAttribute("x",TX+40-1-qf*6);$("ovf").setAttribute("opacity",S.h>=HMAX-1e-3?1:0);
+  const sy=yOf(cfg.sp);el.spl.setAttribute("y1",sy);el.spl.setAttribute("y2",sy);el.spa.setAttribute("d",`M${TX-16} ${sy-8} L${TX-4} ${sy} L${TX-16} ${sy+8}Z`);
+  if(running)ang+=S.u*20;el.imp.setAttribute("transform",`rotate(${ang} 30 26)`);
+  el.vh.setAttribute("transform",`rotate(${90-cfg.vo*0.9})`);
+  el.out.setAttribute("width",Math.min(16,S.qo*400));
+  el.drip.setAttribute("opacity",cfg.leak?1:0);
+}
+tk.addEventListener("pointerdown",ev=>{const r=tk.getBoundingClientRect(),sc=Math.min(r.width/320,r.height/450),oy=(r.height-450*sc)/2;const h=(TY+TH-(ev.clientY-r.top-oy)/sc)/TH*HMAX;if(h>0&&h<HMAX){setSp(Math.round(Math.min(1.9,Math.max(0.1,h))*100)/100)}});
+
+/* chart: zoom (wheel / pinch / buttons), pan (drag), hover readout, series toggles, auto Y */
+const cv=$("cv"),ctx=cv.getContext("2d");
+function col(v){const p=document.createElement("span");p.style.color=`var(${v})`;document.body.appendChild(p);const c=getComputedStyle(p).color;p.remove();return c}
+let C={};const loadCols=()=>{C={wat:col("--wat2"),sp:col("--sp"),u:col("--u"),p:col("--p"),i:col("--i"),d:col("--d"),mut:col("--mut"),line:col("--line"),bg:col("--bg"),ink:col("--ink"),pan:col("--pan")}};
+const V={span:120,end:0,follow:true,autoY:false,hover:null};
+const vis={h:true,sp:true,u:true,p:true,i:true,d:true};
+const L=48,R=12;
+function lb(a,t){let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m][0]<t)lo=m+1;else hi=m}return lo}
+function view(){const tmax=Math.max(S.t,V.span);if(V.follow)V.end=tmax;V.end=Math.min(V.end,tmax);const tmin=S.hist.length?S.hist[0][0]:0;V.end=Math.max(V.end,Math.min(tmin+V.span,tmax));return[V.end-V.span,V.end]}
+function nice(r,n){const s=r/n,p=10**Math.floor(Math.log10(s)),m=s/p;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*p}
+const fmtT=(t,st)=>(st<1?t.toFixed(1):Math.round(t)).toString().replace(".",",")+" s";
+let geo=null;
+function draw(){
+  const W=cv.clientWidth,H=cv.clientHeight,r=devicePixelRatio||1;if(!W||!H)return;
+  if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r)}
+  ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,W,H);
+  const[t0,t1]=view(),gap=28,h1=(H-gap-22)*0.58,h2=H-gap-22-h1,y1=6,y2=y1+h1+gap,PW=W-L-R;
+  const hs=S.hist,a=Math.max(0,lb(hs,t0)-1),b=Math.min(hs.length,lb(hs,t1)+1),seg=hs.slice(a,b);
+  let lo1=0,hi1=HMAX,lo2=-0.5,hi2=1.5;
+  if(V.autoY&&seg.length>1){lo1=Infinity;hi1=-Infinity;lo2=Infinity;hi2=-Infinity;
+    for(const p of seg){if(vis.h){lo1=Math.min(lo1,p[1]);hi1=Math.max(hi1,p[1])}if(vis.sp){lo1=Math.min(lo1,p[2]);hi1=Math.max(hi1,p[2])}
+      [[3,"u"],[4,"p"],[5,"i"],[6,"d"]].forEach(([k,n])=>{if(vis[n]){lo2=Math.min(lo2,p[k]);hi2=Math.max(hi2,p[k])}})}
+    const pad=(lo,hi,m)=>{if(!isFinite(lo))return[0,1];const d=Math.max(hi-lo,m);const c=(hi+lo)/2;return[c-d*0.58,c+d*0.58]};
+    [lo1,hi1]=pad(lo1,hi1,0.02);[lo2,hi2]=pad(lo2,hi2,0.04)}
+  const X=t=>L+(t-t0)/(t1-t0)*PW,Y1=v=>y1+h1-(v-lo1)/(hi1-lo1)*h1,Y2=v=>y2+h2-(v-lo2)/(hi2-lo2)*h2;
+  geo={t0,t1,PW,y1,y2,h1,h2,W,H};
+  ctx.font="12px Roboto,sans-serif";ctx.lineWidth=1;
+  const grid=(lo,hi,n,lab,yf)=>{const st=nice(hi-lo,n);for(let v=Math.ceil(lo/st-1e-9)*st;v<=hi+1e-9;v+=st){const y=yf(v);ctx.strokeStyle=C.line;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(W-R,y);ctx.stroke();ctx.fillStyle=C.mut;ctx.textAlign="right";ctx.fillText(lab(v,st),L-6,y+4)}};
+  grid(lo1,hi1,h1<160?3:4,(v,st)=>(st<0.01?v.toFixed(3):st<0.1?v.toFixed(2):v.toFixed(1)).replace(".",",").replace(/^-0(,0+)?$/,"0$1")+" m",Y1);
+  grid(lo2,hi2,h2<120?2:4,(v,st)=>(st<0.01?(v*100).toFixed(1).replace(".",","):Math.round(v*100))+"%",Y2);
+  const ts=nice(t1-t0,W<520?4:7);ctx.fillStyle=C.mut;
+  for(let t=Math.ceil(t0/ts)*ts;t<=t1+1e-9;t+=ts){const x=X(t);ctx.strokeStyle=C.line;ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x,y2+h2);ctx.stroke();ctx.globalAlpha=1;ctx.textAlign=x>W-R-24?"right":x<L+20?"left":"center";ctx.fillText(fmtT(t,ts),x,H-4)}
+  ctx.textAlign="left";ctx.fillText("Sterowanie i człony PID",L+4,y2-9);
+  if(seg.length<2)return;
+  const line=(k,c,w,Y,stepwise)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();seg.forEach((p,j)=>{const x=X(p[0]),y=Y(p[k]);if(!j)ctx.moveTo(x,y);else{if(stepwise)ctx.lineTo(x,Y(seg[j-1][k]));ctx.lineTo(x,y)}});ctx.stroke()};
+  ctx.save();ctx.beginPath();ctx.rect(L,y1,PW,h1);ctx.clip();
+  if(vis.h){ctx.beginPath();ctx.moveTo(X(seg[0][0]),y1+h1);seg.forEach(p=>ctx.lineTo(X(p[0]),Y1(p[1])));ctx.lineTo(X(seg[seg.length-1][0]),y1+h1);ctx.closePath();ctx.globalAlpha=.16;ctx.fillStyle=C.wat;ctx.fill();ctx.globalAlpha=1;line(1,C.wat,2,Y1)}
+  if(vis.sp)line(2,C.sp,2,Y1,true);
+  ctx.restore();ctx.save();ctx.beginPath();ctx.rect(L,y2,PW,h2);ctx.clip();
+  if(lo2<0&&hi2>0){ctx.strokeStyle=C.mut;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,Y2(0));ctx.lineTo(W-R,Y2(0));ctx.stroke()}
+  if(vis.p)line(4,C.p,1.4,Y2);if(vis.i)line(5,C.i,1.4,Y2);if(vis.d)line(6,C.d,1.4,Y2);if(vis.u)line(3,C.u,2.2,Y2);
+  ctx.restore();
+  if(V.hover!=null&&V.hover>=L&&V.hover<=W-R){
+    const t=t0+(V.hover-L)/PW*(t1-t0),j=Math.min(hs.length-1,lb(hs,t)),p=hs[j];if(!p||p[0]>t1+1)return;
+    const x=X(p[0]);ctx.strokeStyle=C.ink;ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x,y2+h2);ctx.stroke();ctx.setLineDash([]);
+    const f2=v=>v.toFixed(3).replace(".",","),pc=v=>Math.round(v*100)+"%";
+    const rows=[["t",fmtT(p[0],0.5),C.ink],["h",f2(p[1])+" m",C.wat],["zadana",f2(p[2])+" m",C.sp],["e",((p[2]-p[1])*100).toFixed(1).replace(".",",")+" cm",C.ink],["u",pc(p[3]),C.u],["P",pc(p[4]),C.p],["I",pc(p[5]),C.i],["D",pc(p[6]),C.d]];
+    const bw=128,bh=rows.length*17+10,bx=x+bw+14>W-R?x-bw-10:x+10,by=y1+6;
+    ctx.fillStyle=C.bg;ctx.strokeStyle=C.line;ctx.globalAlpha=.94;ctx.fillRect(bx,by,bw,bh);ctx.globalAlpha=1;ctx.strokeRect(bx+.5,by+.5,bw,bh);
+    rows.forEach(([k,v,c],n)=>{const yy=by+19+n*17;ctx.fillStyle=c;ctx.textAlign="left";ctx.fillText(k,bx+8,yy);ctx.textAlign="right";ctx.fillStyle=C.ink;ctx.fillText(v,bx+bw-8,yy)});
+  }
+}
+function zoomAt(f,px){const[t0,t1]=view();const span=Math.min(1200,Math.max(2,V.span*f));const ta=px==null?t1:t0+(px-L)/geo.PW*(t1-t0);
+  const end=ta+(t1-ta)*span/V.span;V.span=span;V.follow=px==null&&V.follow?true:end>=Math.max(S.t,span)-1e-6;V.end=end;uiView()}
+function uiView(){$("zLbl").textContent="Okno: "+fmtT(V.span,V.span<10?0.5:1);$("zLive").setAttribute("aria-pressed",V.follow);$("zY").setAttribute("aria-pressed",V.autoY)}
+const ptr=new Map();let drag=null,pinch=null;
+const px=e=>e.clientX-cv.getBoundingClientRect().left;
+cv.addEventListener("wheel",e=>{e.preventDefault();zoomAt(Math.exp(e.deltaY*0.0015),px(e))},{passive:false});
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,px(e));
+  if(ptr.size===1)drag={x:px(e),end:view()[1],moved:false};
+  if(ptr.size===2){const v=[...ptr.values()];pinch={d:Math.abs(v[0]-v[1])||1,span:V.span};drag=null}});
+cv.addEventListener("pointermove",e=>{const x=px(e);if(ptr.has(e.pointerId))ptr.set(e.pointerId,x);
+  if(pinch&&ptr.size===2){const v=[...ptr.values()],d=Math.abs(v[0]-v[1])||1;zoomAt(pinch.span*pinch.d/d/V.span,(v[0]+v[1])/2);return}
+  if(drag){const dx=x-drag.x;if(Math.abs(dx)>3)drag.moved=true;if(drag.moved){V.end=drag.end-dx/geo.PW*V.span;V.follow=false;const tmax=Math.max(S.t,V.span);if(V.end>=tmax-0.05*V.span){V.end=tmax;V.follow=true}uiView();V.hover=null;return}}
+  V.hover=x});
+const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(!ptr.size){if(drag&&!drag.moved&&e.pointerType!=="mouse")V.hover=px(e);drag=null}};
+cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+cv.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse")V.hover=null});
+cv.addEventListener("dblclick",()=>{V.span=120;V.follow=true;uiView()});
+$("zIn").addEventListener("click",()=>zoomAt(0.5,V.follow?null:L+geo.PW/2));
+$("zOut").addEventListener("click",()=>zoomAt(2,V.follow?null:L+geo.PW/2));
+$("zAll").addEventListener("click",()=>{V.span=Math.min(1200,Math.max(10,S.t-(S.hist[0]?.[0]||0)));V.follow=true;uiView()});
+$("zLive").addEventListener("click",()=>{V.follow=true;uiView()});
+$("zY").addEventListener("click",()=>{V.autoY=!V.autoY;uiView()});
+document.querySelectorAll(".legend button").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.k;vis[k]=!vis[k];b.setAttribute("aria-pressed",vis[k])}));
+const ro=new ResizeObserver(draw);ro.observe(cv);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{loadCols();draw()});
+const mo=new MutationObserver(()=>{loadCols();draw()});mo.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+/* readouts */
+const f=(v,d=2)=>v.toFixed(d).replace(".",",");
+function readouts(){
+  $("rH").textContent=f(S.h)+" m";$("rS").textContent=f(cfg.sp)+" m";$("rU").textContent=Math.round(S.u*100)+"%";
+  $("rE").textContent=Math.round((cfg.sp-S.h)*100)+" cm";$("rT").textContent=Math.floor(S.t)+" s";
+  const st=S.step,d=st.sp-st.h0,el=S.t-st.t0;
+  const os=Math.abs(d)<1e-3?0:Math.max(0,(d>0?st.max-st.sp:st.sp-st.min)/Math.abs(d)*100);
+  $("mOs").textContent=f(os,1)+"%";
+  $("mTr").textContent=st.t10!=null&&st.t90!=null?f(st.t90-st.t10,1)+" s":"–";
+  $("mTs").textContent=st.ts==null?"0 s":el-(st.ts-st.t0)>5?f(st.ts-st.t0,1)+" s":"trwa…";
+  $("mEs").textContent=st.ts==null||el-(st.ts-st.t0)>5?f((cfg.sp-S.h)*100,1)+" cm":"trwa…";
+  $("mIae").textContent=f(st.iae,2)+" m·s";
+}
+
+/* controls */
+const fmt={kp:v=>f(v,1),ki:v=>f(v,2),kd:v=>f(v,1),sp:v=>f(v,2)+" m",vo:v=>v+"%",nz:v=>f(v,1)+" cm",del:v=>f(v,1)+" s"};
+function sync(){for(const k in fmt){$(k).value=cfg[k];$("o"+k).textContent=fmt[k](cfg[k])}hints()}
+for(const k in fmt)$(k).addEventListener("input",e=>{const v=+e.target.value;if(k==="sp")return setSp(v);cfg[k]=v;$("o"+k).textContent=fmt[k](v);hints()});
+function setSp(v){cfg.sp=v;sync();newStep()}
+$("presets").innerHTML=PRE.map((p,j)=>`<button data-j="${j}">${p[0]}</button>`).join("");
+$("presets").addEventListener("click",e=>{const j=e.target.dataset.j;if(j==null)return;[,cfg.kp,cfg.ki,cfg.kd]=PRE[j];sync()});
+function resetAll(){reset(0.4);acc=0;rec=0;V.span=120;V.follow=true;uiView();draw();readouts();explain()}
+const tog=(id,k)=>$(id).addEventListener("click",()=>{cfg[k]=!cfg[k];$(id).setAttribute("aria-pressed",cfg[k])});
+tog("aw","aw");tog("leak","leak");
+$("bucket").addEventListener("click",()=>{S.h=Math.min(HMAX,S.h+0.15)});
+let running=true;
+$("play").addEventListener("click",()=>{running=!running;$("play").textContent=running?"Pauza":"Start";$("play").classList.toggle("on",running)});
+$("reset").addEventListener("click",resetAll);
+
+/* teaching layer: live loop diagram, explanation, contribution bars, exercises */
+const pc=v=>Math.round(v*100)+"%",cm=v=>f(v*100,1)+" cm";
+const lp=$("loop");
+const box=(x,y,w,h,t,id,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${fill||"var(--bg)"}" stroke="var(--head)" stroke-width="2"/><text x="${x+w/2}" y="${y+24}" text-anchor="middle" font-weight="700" fill="var(--head)">${t}</text><text id="${id}" x="${x+w/2}" y="${y+46}" text-anchor="middle" fill="var(--ink)"></text>`;
+const arr=(d,c)=>`<path d="${d}" fill="none" stroke="${c||"var(--mut)"}" stroke-width="2.5" marker-end="url(#ah)"/>`;
+lp.innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mut)"/></marker></defs>
+<style>#loop text{font:15px Roboto,sans-serif}</style>
+<text x="10" y="92" font-weight="700" fill="var(--sp)">Zadana</text><text id="Lsp" x="10" y="114" fill="var(--sp)"></text>
+${arr("M88 120 H176")}
+<circle cx="200" cy="120" r="22" fill="var(--bg)" stroke="var(--head)" stroke-width="2"/><text x="200" y="126" text-anchor="middle" font-weight="700" fill="var(--head)">Σ</text>
+<text x="160" y="110" fill="var(--ink)">+</text><text x="210" y="160" fill="var(--ink)">−</text>
+${arr("M222 120 H298")}<text x="234" y="108" fill="var(--ink)" font-weight="700">e</text><text id="Le" x="232" y="144" fill="var(--ink)"></text>
+${box(300,88,150,64,"Regulator PID","Lpid")}
+${arr("M450 120 H528")}<text x="482" y="108" fill="var(--u)" font-weight="700">u</text>
+${box(530,88,120,64,"Pompa","Lu")}
+${arr("M650 120 H728")}<text x="660" y="108" fill="var(--wat)">dopływ</text><text id="Lq" x="660" y="144" fill="var(--wat)"></text>
+${box(730,88,150,64,"Zbiornik","Lh","var(--glass)")}
+${arr("M805 20 V86")}<text x="795" y="34" text-anchor="end" fill="var(--mut)">odpływ i zakłócenia</text><text id="Lo" x="795" y="56" text-anchor="end" fill="var(--mut)"></text>
+<path d="M805 152 V222 H604" fill="none" stroke="var(--mut)" stroke-width="2.5" marker-end="url(#ah)"/>
+${box(482,192,120,58,"Czujnik","Lm")}
+<path d="M482 222 H200 V144" fill="none" stroke="var(--mut)" stroke-width="2.5" marker-end="url(#ah)"/><text x="222" y="212" fill="var(--mut)">pomiar h (sprzężenie zwrotne)</text>`;
+const BR=[["P","człon P",'var(--p)'],["I","człon I",'var(--i)'],["D","człon D",'var(--d)'],["raw","suma P+I+D",'var(--head)'],["u","pompa (0–100%)",'var(--u)']];
+$("bars").innerHTML=BR.map(([k,n,c])=>`<div class="br"><span>${n}</span><div class="tr"><i class="z"></i><b id="B${k}" style="background:${c}"></b></div><output id="V${k}"></output></div>`).join("");
+const LO=-1,HI=2,zx=-LO/(HI-LO)*100;
+function bar(k,v){const b=$("B"+k),c=Math.max(LO,Math.min(HI,v));b.style.left=(v<0?(c-LO)/(HI-LO)*100:zx)+"%";b.style.width=Math.abs(c)/(HI-LO)*100+"%";$("V"+k).textContent=pc(v)}
+let osc={n:0,amp:0};
+function oscCheck(){const hs=S.hist,t0=S.t-60;let lo=9,hi=-9,cross=0,side=0;for(let j=hs.length-1;j>=0&&hs[j][0]>=t0;j--){const e=hs[j][2]-hs[j][1];lo=Math.min(lo,hs[j][1]);hi=Math.max(hi,hs[j][1]);const th=0.01+cfg.nz*0.02,s=e>th?1:e<-th?-1:0;if(s&&s!==side){if(side)cross++;side=s}}osc={n:cross,amp:hi-lo}}
+function explain(){
+  const e=cfg.sp-S.h,raw=S.P+S.I+S.D,Pn=cfg.kp*e,r=S.rate*100,out=[];let st;
+  oscCheck();
+  const settled=S.step.ts!=null&&S.t-S.step.ts>5;
+  if(S.h>=HMAX-1e-3){st=["bad","Przelew! Zbiornik jest pełny."]}
+  else if(osc.n>=4&&osc.amp>0.03+cfg.nz*0.05){st=["bad",`Oscylacje: poziom waha się o ok. ${f(osc.amp*100,0)} cm.`]}
+  else if(raw>1.001||raw<-0.001){st=["warn",raw>1?"Nasycenie: pompa pracuje na 100% i więcej nie da.":"Nasycenie: pompa jest wyłączona (0%)."]}
+  else if(Math.abs(e)<0.01&&settled){st=["ok","Stan ustalony: poziom trzyma się wartości zadanej."]}
+  else if(settled){st=["warn",`Stan ustalony, ale z uchybem ${cm(e)}.`]}
+  else st=["run",e>0?"Napełnianie: poziom dąży do wartości zadanej.":"Opróżnianie: poziom jest za wysoko i opada."];
+  out.push(`Uchyb e = ${f(cfg.sp,2)} − ${f(S.h,2)} = <b>${cm(e)}</b>. ${Math.abs(e)<0.005?"Wody jest tyle, ile trzeba.":e>0?"Wody jest za mało.":"Wody jest za dużo."}`);
+  out.push(`<b style="color:var(--p)">P</b> = Kp · e = ${f(cfg.kp,1)} · ${f(e,3)} m = <b>${pc(Pn)}</b>. ${Math.abs(Pn)<0.02?"Uchyb jest mały, więc P prawie nic nie robi.":Pn>0?"P włącza pompę proporcjonalnie do braku wody.":"P chce zmniejszyć dopływ, bo wody jest za dużo."}`);
+  if(cfg.ki===0)out.push(`<b style="color:var(--i)">I</b> jest wyłączony. Bez całki pompa pracuje tylko wtedy, gdy jest uchyb, dlatego zostaje uchyb ustalony.`);
+  else out.push(`<b style="color:var(--i)">I</b> uzbierał <b>${pc(S.I)}</b>. ${Math.abs(e)<0.01?"Uchyb jest prawie zerowy, ale całka pamięta swoją wartość i to ona trzyma pompę, która uzupełnia odpływ.":e>0?"Dopóki brakuje wody, całka rośnie.":"Wody jest za dużo, więc całka maleje."}${!cfg.aw&&Math.abs(S.I)>1.2?" Całka jest bardzo duża, bo anti-windup jest wyłączony (windup).":""}`);
+  if(cfg.kd===0)out.push(`<b style="color:var(--d)">D</b> jest wyłączony, więc nic nie hamuje szybkich zmian poziomu.`);
+  else out.push(`<b style="color:var(--d)">D</b> = <b>${pc(S.D)}</b>. Poziom ${Math.abs(r)<0.05||Math.abs(S.D)<0.005?"zmienia się powoli, więc D prawie nie działa.":(r>0?"rośnie":"opada")+` ${f(Math.abs(r),2)} cm/s, więc D ${r>0?"przyhamowuje pompę":"dodaje mocy"}, zanim poziom dojdzie do celu.`}${cfg.nz>=1.5&&cfg.kd>=3?" Uwaga: D wzmacnia szum czujnika.":""}`);
+  if(raw>1.001)out.push(`Suma P+I+D to ${pc(raw)}, ale pompa daje maksymalnie 100%. ${cfg.aw?"Anti-windup wstrzymuje teraz całkowanie.":"Anti-windup jest wyłączony, więc całka rośnie dalej bez sensu."}`);
+  if(osc.n>=4&&osc.amp>0.03+cfg.nz*0.05)out.push(`Jak to uspokoić: zmniejsz Ki lub Kp albo dodaj Kd. ${cfg.del>=2?"Duże opóźnienie dopływu ("+f(cfg.del,1)+" s) bardzo sprzyja drganiom.":""}`);
+  $("stat").className="stat "+st[0];$("stat").textContent=st[1];
+  $("why").innerHTML=out.map(x=>`<li>${x}</li>`).join("");
+  bar("P",S.P);bar("I",S.I);bar("D",S.D);bar("raw",raw);bar("u",S.u);
+  $("Lsp").textContent=f(cfg.sp,2)+" m";$("Le").textContent=cm(e);$("Lpid").textContent="u = "+pc(S.u);$("Lu").textContent=pc(S.u)+" mocy";
+  $("Lq").textContent=Math.round(S.q*1000)+" l/s";$("Lh").textContent="h = "+f(S.h,2)+" m";$("Lo").textContent=Math.round(S.qo*1000)+" l/s";$("Lm").textContent=f(S.meas,3)+" m";
+}
+function hints(){const e=0.1;$("hkp").textContent=`Przy uchybie 10 cm człon P daje ${pc(cfg.kp*e)} mocy pompy.`;
+  $("hki").textContent=cfg.ki?`Uchyb 10 cm utrzymany przez 10 s dodaje do całki ${pc(cfg.ki*e*10)}.`:"Ki = 0: brak całkowania, zostanie uchyb ustalony.";
+  $("hkd").textContent=cfg.kd?`Gdy poziom rośnie 1 cm/s, człon D odejmuje ${pc(cfg.kd*0.01)}.`:"Kd = 0: brak hamowania szybkich zmian."}
+const EX=[
+ {t:"Regulator P i uchyb ustalony",set:{kp:2,ki:0,kd:0,sp:1.2,vo:50,nz:0,del:1,aw:true,leak:false},
+  k:["Uruchom ćwiczenie i odczekaj około 30 s.","Odczytaj poziom h i uchyb e.","Zwiększ Kp do 6 i obserwuj, co się zmieni."],
+  q:"Dlaczego poziom zatrzymuje się poniżej 1,20 m, mimo że regulator działa? Czy większe Kp to naprawi?",
+  a:"Sam człon P daje u = Kp · e. Gdyby uchyb spadł do zera, pompa by stanęła, a woda dalej wypływa odpływem, więc poziom zacząłby spadać. Układ zatrzymuje się tam, gdzie uchyb jest akurat tak duży, żeby pompa pokryła odpływ: przy Kp = 2 to około 27 cm uchybu i 53% mocy. Większe Kp zmniejsza ten uchyb (przy Kp = 6 około 10 cm), ale nigdy go nie usuwa, a przy bardzo dużym Kp układ zaczyna drgać."},
+ {t:"Człon I usuwa uchyb",set:{kp:3,ki:0.1,kd:0,sp:1.2,vo:50,nz:0,del:1,aw:true,leak:false},
+  k:["Uruchom ćwiczenie.","Na dolnym wykresie obserwuj zieloną linię członu I.","Po ustaleniu porównaj uchyb z ćwiczeniem 1."],
+  q:"Skąd pompa wie, że ma pracować na około 60%, skoro uchyb jest już równy zero?",
+  a:"Całka sumuje uchyb w czasie. Dopóki brakuje wody, rośnie. Gdy uchyb dojdzie do zera, całka przestaje rosnąć, ale zachowuje swoją wartość, czyli jest pamięcią regulatora. Ustala się na około 60%, bo tyle mocy trzeba, żeby uzupełniać odpływ. Wada małego Ki: dojście do celu trwa długo, tutaj około 85 s."},
+ {t:"Za duże Ki daje oscylacje",set:{kp:3,ki:1.5,kd:0,sp:1.2,vo:50,nz:0,del:1,aw:true,leak:false},
+  k:["Uruchom ćwiczenie i odczekaj około 60 s.","Włącz „Dopasuj oś Y” i przybliż wykres tak, żeby widać było jeden okres drgań.","Najedź na wykres w szczycie i w dołku i porównaj wartość członu I."],
+  q:"Dlaczego poziom przelatuje wartość zadaną i wraca, zamiast się zatrzymać?",
+  a:"Całka rośnie przez cały czas, gdy poziom jest poniżej celu. Kiedy poziom dochodzi do zadanej, całka jest już przeładowana, więc pompa dalej pracuje mocno i poziom przestrzeliwuje. Potem całka musi się rozładować przy ujemnym uchybie i sytuacja powtarza się w drugą stronę. Pogarsza to opóźnienie dopływu: regulator widzi skutki swoich decyzji o 1 s za późno."},
+ {t:"Człon D tłumi drgania",set:{kp:3,ki:1.5,kd:4,sp:1.2,vo:50,nz:0,del:1,aw:true,leak:false},
+  k:["To ten sam układ co w ćwiczeniu 3, ale z Kd = 4.","Porównaj przebieg z poprzednim ćwiczeniem.","Najedź na wykres w chwili, gdy poziom szybko rośnie, i sprawdź znak członu D."],
+  q:"Dlaczego dodanie D uspokaja układ, choć całka nadal jest duża?",
+  a:"D reaguje na prędkość zmian poziomu. Gdy poziom szybko rośnie, D jest ujemny i przyhamowuje pompę, zanim poziom dojdzie do celu. Działa jak amortyzator w samochodzie: nie zmienia celu, tylko gasi drgania. Przeregulowanie nadal jest, ale oscylacje szybko wygasają."},
+ {t:"Człon D i szum czujnika",set:{kp:4,ki:0.2,kd:8,sp:1.2,vo:50,nz:2,del:1,aw:true,leak:false},
+  k:["Uruchom ćwiczenie i obserwuj szarą linię D i pomarańczową linię u.","Zmniejsz Kd do 1 i porównaj."],
+  q:"Dlaczego przy dużym Kd pompa szarpie, choć poziom prawie się nie zmienia?",
+  a:"D liczy, jak szybko zmienia się pomiar. Szum czujnika zmienia się bardzo szybko, więc ma dużą pochodną, nawet gdy prawdziwy poziom stoi. D wzmacnia ten szum i pompa dostaje nerwowe sterowanie, co zużywa urządzenia. Dlatego w praktyce stosuje się filtr, małe Kd, a często sam regulator PI."},
+ {t:"Nasycenie i windup",set:{kp:3,ki:0.3,kd:0,sp:1.5,vo:100,nz:0,del:1,aw:false,leak:false},
+  k:["Uruchom ćwiczenie. Odpływ jest otwarty na 100% i pompa nie da rady osiągnąć 1,5 m.","Obserwuj, jak rośnie człon I, choć poziom stoi na około 0,8 m.","Po około 60 s zmniejsz zawór odpływu do 40%.","Powtórz ćwiczenie z włączonym przyciskiem Anti-windup."],
+  q:"Co się stanie po przymknięciu zaworu i dlaczego anti-windup to naprawia?",
+  a:"Pompa pracuje na 100% i nic więcej nie zrobi, ale uchyb wciąż istnieje, więc całka rośnie bez końca. To jest windup. Gdy zakłócenie znika, ogromna całka trzyma pompę na 100% jeszcze długo po przekroczeniu celu i zbiornik się przelewa. Anti-windup wstrzymuje całkowanie, gdy pompa jest w nasyceniu, więc po przymknięciu zaworu poziom spokojnie dochodzi do 1,5 m."},
+ {t:"Zakłócenia i sprzężenie zwrotne",set:{kp:4,ki:0.2,kd:3,sp:1.2,vo:50,nz:0.2,del:1,aw:true,leak:false},
+  k:["Uruchom ćwiczenie i poczekaj, aż poziom się ustali.","Włącz Przeciek, a potem kliknij Wlej wiadro.","Zmień zawór odpływu z 50% na 80%."],
+  q:"Skąd regulator wie, że pojawił się przeciek, skoro nikt mu o tym nie powiedział?",
+  a:"Nie wie. Widzi tylko, że poziom spadł, czyli pojawił się uchyb. To wystarcza, bo regulacja ze sprzężeniem zwrotnym reaguje na skutek, a nie na przyczynę. Człon I powoli przestawia się na nową, większą moc pompy, która pokrywa dodatkowy odpływ."},
+ {t:"Opóźnienie, wróg regulacji",set:{kp:6,ki:0.4,kd:3,sp:1.2,vo:50,nz:0,del:1,aw:true,leak:false},
+  k:["Uruchom ćwiczenie. To szybki PID przy opóźnieniu 1 s, który działa dobrze.","Ustaw opóźnienie dopływu na 2,5 s i zmień wartość zadaną na 1,0 m.","Wróć do opóźnienia 0 s i porównaj."],
+  q:"Dlaczego te same nastawy działają przy 1 s opóźnienia, a przy 2,5 s powodują drgania?",
+  a:"Regulator widzi skutek swojej decyzji dopiero po czasie opóźnienia. Przy dużym opóźnieniu reaguje na stan, który już minął, i poprawia za mocno, raz w jedną, raz w drugą stronę. Im większe opóźnienie, tym łagodniejsze muszą być nastawy: mniejsze Kp i Ki."},
+ {t:"Zadanie: dostrój sam",set:{kp:1,ki:0,kd:0,sp:1.2,vo:50,nz:0.5,del:1.5,aw:true,leak:false},
+  k:["Dobierz Kp, Ki i Kd tak, żeby przeregulowanie było mniejsze niż 5%, a czas regulacji krótszy niż 40 s.","Wyniki sprawdzaj w panelu Jakość regulacji. Do testu zmieniaj wartość zadaną klikając w zbiornik.","Na koniec sprawdź odporność na zakłócenia: przeciek i wiadro."],
+  q:"Jakie nastawy wybrałeś i jaki był kompromis między szybkością a spokojem układu?",
+  a:"Przykładowe dobre nastawy to około Kp = 4, Ki = 0,2, Kd = 3. Szybsza odpowiedź zwykle oznacza większe przeregulowanie, a spokojniejsza wolniejsze dojście do celu. Nie ma jednej poprawnej odpowiedzi, liczy się uzasadnienie."}
+];
+$("cards").innerHTML=EX.map((x,j)=>`<article class="pan card"><h3><span class="num">${j+1}</span>${x.t}</h3><ol>${x.k.map(s=>`<li>${s}</li>`).join("")}</ol><p class="q"><b>Pytanie:</b> ${x.q}</p><details><summary>Wyjaśnienie</summary><p>${x.a}</p></details><button class="go" data-j="${j}">Uruchom ćwiczenie</button></article>`).join("");
+$("cards").addEventListener("click",ev=>{const b=ev.target.closest(".go");if(!b)return;const x=EX[b.dataset.j];Object.assign(cfg,x.set);sync();["aw","leak"].forEach(k=>$(k).setAttribute("aria-pressed",cfg[k]));resetAll();if(!running)$("play").click();document.querySelector(".main").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})});
+
+/* loop */
+let last=performance.now(),acc=0,rec=0,anim=0,lastEx=0;
+function frame(now){
+  const dt=Math.min(0.1,(now-last)/1000);last=now;
+  if(running){acc+=dt*+$("speed").value;while(acc>=DT){tick();acc-=DT;rec+=DT;if(rec>=0.05-1e-9){record();rec=0}}}
+  if(running)anim+=dt*1000;drawTank(anim);draw();readouts();if(now-lastEx>300){explain();lastEx=now}requestAnimationFrame(frame);
+}
+loadCols();reset();sync();
+/* open mid-use: run 40 s of the default step before showing */
+for(let k=0;k<40/DT;k++){tick();if(k%3===0)record()}
+uiView();explain();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

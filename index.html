@@ -776,7 +776,7 @@ function updateNav(){
   document.title=c.tytul+(c.heroTag?" · "+c.heroTag:"");
   $("#brand").innerHTML=esc(c.tytul)+"<small>"+esc(c.podtytul)+"</small>";
   $("#mark").innerHTML=logoSvg();
-  $("#nav").innerHTML='<a href="#start" class="'+(h==="start"?"on":"")+'">Start</a><a href="#egzaminy" class="'+(h==="egzaminy"||h.indexOf("praktyka")===0||h.indexOf("e-")===0||h.indexOf("p-")===0?"on":"")+'">Egzaminy</a><a href="#symulator-pid" class="'+(h==="symulator-pid"?"on":"")+'">Symulator PID</a><a href="#kontakt" class="'+(h==="kontakt"?"on":"")+'">Kontakt</a>'+c.kierunki.map(function(k){return '<a href="#k-'+k.id+'" class="'+(ak===k.id?"on":"")+'">'+esc(k.skrot)+'</a>'}).join("")+(S.admin?'<a href="#admin" class="adm-link '+(h==="admin"?"on":"")+'">⚙ Panel</a>':"");
+  $("#nav").innerHTML='<a href="#start" class="'+(h==="start"?"on":"")+'">Start</a><a href="#egzaminy" class="'+(h==="egzaminy"||h.indexOf("praktyka")===0||h.indexOf("e-")===0||h.indexOf("p-")===0?"on":"")+'">Egzaminy</a><a href="#symulator-pid" class="'+(h.indexOf("symulator")===0?"on":"")+'">Symulatory</a><a href="#kontakt" class="'+(h==="kontakt"?"on":"")+'">Kontakt</a>'+c.kierunki.map(function(k){return '<a href="#k-'+k.id+'" class="'+(ak===k.id?"on":"")+'">'+esc(k.skrot)+'</a>'}).join("")+(S.admin?'<a href="#admin" class="adm-link '+(h==="admin"?"on":"")+'">⚙ Panel</a>':"");
   $("#foot").innerHTML='<span>'+esc(c.stopka)+'</span><span class="flinks"><a class="mono flink" href="#wyniki">🔒 Wyniki egzaminów</a><a class="mono flink" href="#praktyka-wyniki">🔒 Wyniki praktyki</a><a class="mono flink" href="#wychowawca">🔒 Panel wychowawcy</a><a class="mono flink" href="#kalendarz">🔒 Kalendarz</a></span>';
   var b="";
   if(S.mode==="local") b="Tryb lokalny: strona otwarta poza claude.ai — zmiany zapisują się tylko w tej przeglądarce.";
@@ -824,7 +824,8 @@ function route(scroll){
   if(h.indexOf("p-")===0) return praktykaView(h.slice(2));
   if(h==="wyniki") return wynikiView();
   if(h==="kontakt") return kontaktView();
-  if(h==="symulator-pid") return symulatorPidView();
+  if(h==="symulatory") h="symulator-pid";
+  if(h.indexOf("symulator-")===0&&SYM[h.slice(10)]) return symulatorView(h.slice(10));
   if(h==="wychowawca") return wychowawcaView();
   if(h==="kalendarz") return kalendarzView();
   if(h.indexOf("e-")===0) return egzView(h.slice(2));
@@ -1860,13 +1861,19 @@ function wyBindUpload(){
 }
 
 /* --- formularz kontaktowy --- */
-/* ================== SYMULATOR PID ================== */
-function symulatorPidView(){
+/* ================== SYMULATORY ================== */
+var SYM={
+  pid:{nazwa:"Regulator PID",ikona:"💧",tytul:"Symulator regulatora PID",opis:"Zbiornik z wodą, pompa i regulator PID — zmieniaj nastawy Kp, Ki, Kd i obserwuj, jak reaguje układ. Ćwiczenia i teoria poniżej symulatora."},
+  przekazniki:{nazwa:"Styki, przekaźniki i czasówki",ikona:"🔌",tytul:"Symulator styków, przekaźników i czasówek",opis:"Naciskaj przyciski na pulpicie albo na schemacie i patrz, którędy płynie prąd. Styki NO/NC, przekaźniki, przekaźniki czasowe i przebiegi czasowe, a pod spodem ćwiczenia i teoria."}
+};
+function symulatorView(id){
   hero(false);
-  var src="symulator-pid/index.html";
-  app().innerHTML=crumb([["Symulator PID"]])+'<div class="subhead"><div class="grow"><h1>Symulator regulatora PID</h1><p>Zbiornik z wodą, pompa i regulator PID — zmieniaj nastawy Kp, Ki, Kd i obserwuj, jak reaguje układ. Ćwiczenia i teoria poniżej symulatora.</p></div><a class="btn ghost" href="'+src+'" target="_blank" rel="noopener">Otwórz w nowym oknie ↗</a></div>'+
-   '<iframe id="pid-frame" class="pidframe" src="'+src+'" title="Symulator regulatora PID" loading="eager"></iframe>';
-  var f=$("#pid-frame");
+  var s=SYM[id],src="symulator-"+id+"/index.html";
+  app().innerHTML=crumb([["Symulatory","symulatory"],[s.nazwa]])+
+   '<div class="tabs etabs" style="--c:#0254a7">'+Object.keys(SYM).map(function(k){return '<a href="#symulator-'+k+'" class="'+(k===id?"on":"")+'">'+SYM[k].ikona+' '+esc(SYM[k].nazwa)+'</a>'}).join("")+'</div>'+
+   '<div class="subhead"><div class="grow"><h1>'+esc(s.tytul)+'</h1><p>'+esc(s.opis)+'</p></div><a class="btn ghost" href="'+src+'" target="_blank" rel="noopener">Otwórz w nowym oknie ↗</a></div>'+
+   '<iframe id="sym-frame" class="pidframe" src="'+src+'" title="'+esc(s.tytul)+'" loading="eager"></iframe>';
+  var f=$("#sym-frame");
   f.onload=function(){
     try{
       var d=f.contentDocument,fit=function(){if(d.body)f.style.height=Math.max(600,d.documentElement.scrollHeight)+"px"};

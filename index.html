@@ -1486,7 +1486,7 @@ function symSrc(x){return (S.mode==="static"?"":"https://mateuszitstasica-debug.
 function symListView(){
   hero(false);
   app().innerHTML=crumb([["Symulacje"]])+'<div class="subhead banner" style="--c:#079cde"><div class="ico">'+ICON_SYM+'</div><div class="grow"><h1>Symulacje</h1><p>Interaktywne symulatory do lekcji: zmieniaj parametry i od razu sprawdzaj, jak zachowuje się układ. Działają w przeglądarce, także na telefonie.</p></div></div>'+
-   '<div class="elist">'+SYMULACJE.map(function(x){return '<a class="ecard" href="#sym-'+esc(x.id)+'" style="--c:'+x.kolor+'"><div class="eico">'+ICON_SYM+'</div><div class="grow"><span class="pill">'+esc(x.pill)+'</span><h3>'+esc(x.nazwa)+'</h3><p>'+esc(x.opis)+'</p></div><span class="arr">→</span></a>'}).join("")+'</div>';
+   '<div class="elist">'+SYMULACJE.map(function(x){return '<a class="ecard" href="#sym-'+esc(x.id)+'" style="--c:'+x.kolor+'"><div class="eico">'+(x.ico||ICON_SYM)+'</div><div class="grow"><span class="pill">'+esc(x.pill)+'</span><h3>'+esc(x.nazwa)+'</h3><p>'+esc(x.opis)+'</p></div><span class="arr">→</span></a>'}).join("")+'</div>';
 }
 function symView(id){
   hero(false);

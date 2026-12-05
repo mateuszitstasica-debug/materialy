@@ -441,6 +441,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .kpub{border-top:1px solid var(--line2);padding-top:10px;display:flex;flex-direction:column;gap:10px}.kpubf{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 14px;background:#f7f9fc;border:1px solid var(--line2);border-radius:10px;padding:10px 12px}
 .kpubf .kchk{grid-column:1/-1}.kpubb{font-size:11.5px;color:#2e7d4f;background:#eaf6ee;border-radius:99px;padding:1px 7px;margin-left:4px;white-space:nowrap}
 @media(max-width:720px){.kpubf{grid-template-columns:1fr}}
+.simframe{display:block;width:100%;height:90vh;border:1px solid var(--line);border-radius:14px;background:#fff}
 /* kalendarz */
 .kbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
 .knav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.knav h2{margin:0 6px;font-size:22px;min-width:190px;text-align:center}
@@ -775,7 +776,7 @@ function updateNav(){
   document.title=c.tytul+(c.heroTag?" · "+c.heroTag:"");
   $("#brand").innerHTML=esc(c.tytul)+"<small>"+esc(c.podtytul)+"</small>";
   $("#mark").innerHTML=logoSvg();
-  $("#nav").innerHTML='<a href="#start" class="'+(h==="start"?"on":"")+'">Start</a><a href="#egzaminy" class="'+(h==="egzaminy"||h.indexOf("praktyka")===0||h.indexOf("e-")===0||h.indexOf("p-")===0?"on":"")+'">Egzaminy</a><a href="#kontakt" class="'+(h==="kontakt"?"on":"")+'">Kontakt</a>'+c.kierunki.map(function(k){return '<a href="#k-'+k.id+'" class="'+(ak===k.id?"on":"")+'">'+esc(k.skrot)+'</a>'}).join("")+(S.admin?'<a href="#admin" class="adm-link '+(h==="admin"?"on":"")+'">⚙ Panel</a>':"");
+  $("#nav").innerHTML='<a href="#start" class="'+(h==="start"?"on":"")+'">Start</a><a href="#egzaminy" class="'+(h==="egzaminy"||h.indexOf("praktyka")===0||h.indexOf("e-")===0||h.indexOf("p-")===0?"on":"")+'">Egzaminy</a><a href="#symulacje" class="'+(h==="symulacje"||h.indexOf("sym-")===0?"on":"")+'">Symulacje</a><a href="#kontakt" class="'+(h==="kontakt"?"on":"")+'">Kontakt</a>'+c.kierunki.map(function(k){return '<a href="#k-'+k.id+'" class="'+(ak===k.id?"on":"")+'">'+esc(k.skrot)+'</a>'}).join("")+(S.admin?'<a href="#admin" class="adm-link '+(h==="admin"?"on":"")+'">⚙ Panel</a>':"");
   $("#foot").innerHTML='<span>'+esc(c.stopka)+'</span><span class="flinks"><a class="mono flink" href="#wyniki">🔒 Wyniki egzaminów</a><a class="mono flink" href="#praktyka-wyniki">🔒 Wyniki praktyki</a><a class="mono flink" href="#wychowawca">🔒 Panel wychowawcy</a><a class="mono flink" href="#kalendarz">🔒 Kalendarz</a></span>';
   var b="";
   if(S.mode==="local") b="Tryb lokalny: strona otwarta poza claude.ai — zmiany zapisują się tylko w tej przeglądarce.";
@@ -823,6 +824,8 @@ function route(scroll){
   if(h.indexOf("p-")===0) return praktykaView(h.slice(2));
   if(h==="wyniki") return wynikiView();
   if(h==="kontakt") return kontaktView();
+  if(h==="symulacje") return symListView();
+  if(h.indexOf("sym-")===0) return symView(h.slice(4));
   if(h==="wychowawca") return wychowawcaView();
   if(h==="kalendarz") return kalendarzView();
   if(h.indexOf("e-")===0) return egzView(h.slice(2));
@@ -1455,6 +1458,31 @@ function wyLock(){secClear();WY.dane=null;WY.konto=null;WY.listy=[];WY.konta=[];
 
 
 
+
+/* ---------- symulacje (osobne strony w repozytorium, osadzane w ramce) ---------- */
+var SYMULACJE=[
+  {id:"pid",nazwa:"Symulator regulatora PID",pill:"Automatyka · regulacja",opis:"Zbiornik z wodą, pompa i regulator PID. Zmieniaj nastawy Kp, Ki, Kd i obserwuj reakcję układu na wykresie. Ćwiczenia i teoria pod symulatorem.",src:"symulator-pid/index.html",kolor:"#079cde"}
+];
+var ICON_SYM='<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18"/><path d="M4 15c2-6 4-6 6 0s4 6 6 0 3-4 4-4"/><path d="M4 7h4M6 5v4"/><circle cx="18" cy="6" r="2"/></svg>';
+function symSrc(x){return (S.mode==="static"?"":"https://mateuszitstasica-debug.github.io/materialy/")+x.src}
+function symListView(){
+  hero(false);
+  app().innerHTML=crumb([["Symulacje"]])+'<div class="subhead banner" style="--c:#079cde"><div class="ico">'+ICON_SYM+'</div><div class="grow"><h1>Symulacje</h1><p>Interaktywne symulatory do lekcji: zmieniaj parametry i od razu sprawdzaj, jak zachowuje się układ. Działają w przeglądarce, także na telefonie.</p></div></div>'+
+   '<div class="elist">'+SYMULACJE.map(function(x){return '<a class="ecard" href="#sym-'+esc(x.id)+'" style="--c:'+x.kolor+'"><div class="eico">'+ICON_SYM+'</div><div class="grow"><span class="pill">'+esc(x.pill)+'</span><h3>'+esc(x.nazwa)+'</h3><p>'+esc(x.opis)+'</p></div><span class="arr">→</span></a>'}).join("")+'</div>';
+}
+function symView(id){
+  hero(false);
+  var x=SYMULACJE.filter(function(s){return s.id===id})[0];
+  if(!x){app().innerHTML=crumb([["Symulacje","symulacje"]])+'<div class="empty">Nie znaleziono symulacji.</div>';return}
+  var src=symSrc(x);
+  app().innerHTML=crumb([["Symulacje","symulacje"],[x.nazwa]])+'<div class="subhead" style="--c:'+x.kolor+';margin-bottom:12px"><div class="ico">'+ICON_SYM+'</div><div class="grow"><h1>'+esc(x.nazwa)+'</h1><p>'+esc(x.opis)+'</p></div><a class="btn ghost" href="'+src+'" target="_blank" rel="noopener">Otwórz w nowym oknie ↗</a></div>'+
+   '<iframe id="sim-frame" class="simframe" src="'+src+'" title="'+esc(x.nazwa)+'" loading="eager"></iframe>';
+  var f=$("#sim-frame");
+  f.onload=function(){
+    try{var d=f.contentDocument,fit=function(){if(d&&d.body)f.style.height=Math.max(600,d.documentElement.scrollHeight)+"px"};fit();
+      if(window.ResizeObserver)new ResizeObserver(fit).observe(d.body);else setInterval(fit,1000)}catch(e){f.style.height="90vh"}
+  };
+}
 /* ogłoszenia publikowane z kalendarza (pobierane bez hasła z arkusza Google) */
 var KOGL={lista:[],t:0,p:null};
 function kalOglReset(){KOGL.t=0;try{sessionStorage.removeItem("pz-kogl")}catch(e){}kalOglLoad(true)}

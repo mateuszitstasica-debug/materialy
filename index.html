@@ -19,7 +19,7 @@ a{color:inherit}
 button{font:inherit;cursor:pointer}
 .wrap{max-width:1160px;margin:0 auto;padding:0 22px}
 /* HEADER */
-header.top{background:radial-gradient(1200px 400px at 85% -10%,rgba(242,163,58,.18),transparent 60%),linear-gradient(160deg,var(--navy) 0%,var(--navy2) 100%);color:#fff;position:relative;overflow:hidden}
+header.top{background:radial-gradient(1200px 400px at 85% -10%,rgba(242,163,58,.18),transparent 60%),linear-gradient(160deg,var(--navy) 0%,var(--navy2) 100%);color:#fff;position:relative;overflow-x:clip;overflow-y:visible;z-index:60}
 header.top:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:28px 28px;mask-image:linear-gradient(180deg,#000 30%,transparent);pointer-events:none}
 header.top .wrap{position:relative}
 .bar{display:flex;align-items:center;gap:16px;padding:16px 0;flex-wrap:wrap}
@@ -445,7 +445,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 nav.main .ndd{position:relative;display:flex}
 nav.main .nddb{font:inherit;font-size:13.5px;color:inherit;background:none;border:0;cursor:pointer;padding:7px 9px;border-radius:9px;opacity:.82;display:flex;align-items:center;gap:5px;white-space:nowrap;transition:background .15s,opacity .15s}
 nav.main .nddb:hover,nav.main .ndd:hover .nddb,nav.main .ndd.open .nddb{opacity:1;background:rgba(255,255,255,.1)}
-nav.main .nddb.on{opacity:1;background:#fff;color:var(--navy);font-weight:600}
+nav.main .nddb.on,nav.main .ndd:hover .nddb.on,nav.main .ndd.open .nddb.on{opacity:1;background:#fff;color:var(--navy);font-weight:600}
 nav.main .nddb svg{transition:transform .15s}nav.main .ndd:hover .nddb svg,nav.main .ndd.open .nddb svg{transform:rotate(180deg)}
 nav.main .nddm{position:absolute;top:100%;left:0;padding-top:8px;min-width:230px;z-index:120;display:none}
 nav.main .nddm::before{content:"";position:absolute;inset:8px 0 0;background:#fff;border-radius:12px;box-shadow:0 14px 40px rgba(10,20,40,.28);border:1px solid var(--line);z-index:-1}

@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-crh3TrisH/euKB6fzDYOT8jB9rW2czX28CuuPvSqT+8=' 'sha256-CM+7obU/0LAn5hIgyK2p3ocTCeHIlNrkgygtxa9vZjM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://view.officeapps.live.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-crh3TrisH/euKB6fzDYOT8jB9rW2czX28CuuPvSqT+8=' 'sha256-dW6HehKKz8qhcx1PIfQehD7is1wi/UzIwKsx+4EHgp8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://view.officeapps.live.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -620,11 +620,10 @@ var ART={cyber:artCyber,elektronik:artElek,szerokopasmowy:artSzer,mechatronik:ar
 function artOf(k){var f=k&&(ART[k.id]||{cy:artCyber,el:artElek,sz:artSzer,me:artMech}[k.ikona]);return f?f():""}
 function logoSvg(){return '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6b44c"/><stop offset="1" stop-color="#e0662b"/></linearGradient></defs>'+
   '<rect width="48" height="48" rx="13" fill="url(#lg1)"/>'+
-  '<g fill="none" stroke="#14213d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+
-  '<path d="M24 7.5l14.3 8.25v16.5L24 40.5 9.7 32.25v-16.5z"/>'+
-  '<path d="M24 15.5l7.5 2.8v5.6c0 5-3.2 8.3-7.5 10.2-4.3-1.9-7.5-5.2-7.5-10.2v-5.6z" fill="#fff" fill-opacity=".9"/>'+
-  '<path d="M24 24.6v4.6" stroke-width="2.8"/></g><circle cx="24" cy="22.4" r="2.9" fill="#14213d"/>'+
-  '<g fill="#14213d"><circle cx="24" cy="7.5" r="2.6"/><circle cx="38.3" cy="32.25" r="2.6"/><circle cx="9.7" cy="32.25" r="2.6"/></g></svg>'}
+  '<g fill="none" stroke="#14213d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55">'+
+  '<path d="M6 15h7l3 3"/><path d="M6 33h6l3-3"/><path d="M42 15h-6l-3 3"/><path d="M42 33h-7l-3-3"/></g>'+
+  '<g fill="#14213d"><circle cx="6" cy="15" r="2.2"/><circle cx="6" cy="33" r="2.2"/><circle cx="42" cy="15" r="2.2"/><circle cx="42" cy="33" r="2.2"/></g>'+
+  '<path d="M27.5 6.5 14.5 26h8.2l-3.2 15.5L33.5 21.5h-8.4z" fill="#fff" stroke="#14213d" stroke-width="2.4" stroke-linejoin="round"/></svg>'}
 function topicStrip(){
   var I=[
    ['Mechatronika','<circle cx="0" cy="0" r="5.5"/><path d="M0-11v4M0 7v4M-11 0h4M7 0h4M-7.8-7.8l2.8 2.8M5 5l2.8 2.8M-7.8 7.8l2.8-2.8M5-5l2.8-2.8"/>'],
@@ -810,7 +809,7 @@ function hero(on){
   if(!on){el.innerHTML="";return}
   var c=S.config;
   if(!$("#q")) el.innerHTML='<div>'+topicStrip()+'<h1>'+esc(c.heroTytul)+'</h1><p>'+esc(c.heroOpis)+'</p><label class="search"><input id="q" type="search" placeholder="Szukaj przedmiotu lub materiału…"><span>⌕</span></label>'+
-    '<div class="stats"><div><b>'+c.kierunki.length+'</b>kierunków</div><div><b>'+S.przedmioty.length+'</b>przedmiotów</div><div><b>'+S.materialy.length+'</b>materiałów</div></div>'+(c.heroTag?'<div class="author"><span class="amark">'+logoSvg()+'</span><div><small>Materiały przygotował</small><b>'+esc(c.heroTag)+'</b></div></div>':'')+'</div>'+
+    '<div class="stats"><div><b>'+c.kierunki.length+'</b>kierunków</div><div><b>'+S.przedmioty.length+'</b>przedmiotów</div><div><b>'+S.materialy.length+'</b>materiałów</div></div>'+'</div>'+
     '<div class="deco" aria-hidden="true">'+heroArt()+'</div>';
   $("#q").oninput=function(){homeBody()};
 }

@@ -2,6 +2,9 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-crh3TrisH/euKB6fzDYOT8jB9rW2czX28CuuPvSqT+8=' 'sha256-CM+7obU/0LAn5hIgyK2p3ocTCeHIlNrkgygtxa9vZjM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://view.officeapps.live.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pracownia Techniczna</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -941,7 +944,7 @@ function prDeszyfruj(z,k){
   return fetch(egzUrl("egzaminy/praktyka_klucz.json")+"?t="+Math.floor(Date.now()/60000)).then(function(r){if(!r.ok)throw new Error("Brak pliku z kryteriami.");return r.json()}).then(function(j){var e=j.z&&j.z[z.id];if(!e)throw new Error("Brak kryteriów dla tego zadania.");
     return crypto.subtle.importKey("raw",b64u8(k),"AES-GCM",false,["decrypt"]).then(function(key){return crypto.subtle.decrypt({name:"AES-GCM",iv:b64u8(e.i)},key,b64u8(e.c))})}).then(function(b){var f=JSON.parse(new TextDecoder().decode(b));PR.full[z.id]=f;return f});
 }
-function prPobierz(z,h){return fetch(S.config.egzaminUrl+"?akcja=praktyka&zid="+encodeURIComponent(z.id)+"&haslo="+encodeURIComponent(h)).then(function(r){return r.json()}).then(function(r){
+function prPobierz(z,h){return apiRead("praktyka",{zid:z.id,haslo:h}).then(function(r){
   if(!r.ok) throw new Error(r.blad||"Błąd");
   if(!r.karty||!r.k) throw new Error("Skrypt Google jest w starej wersji — wdróż wersję 9.");
   PR.lista=r.oceny;PR.karty=r.karty;return prDeszyfruj(z,r.k)})}
@@ -1013,7 +1016,7 @@ function prWynikiView(){
   app().innerHTML=crumb([["Egzaminy","egzaminy"],["Praktyka","praktyka"],["Wyniki"]])+'<h1 style="margin:0 0 6px">Wyniki części praktycznej</h1><p class="note" style="margin:0 0 16px">Wszystkie ocenione prace z części praktycznej zapisane w arkuszu Google. Strona tylko dla nauczyciela.</p>'+
    (S.config.egzaminUrl?'<div class="toolbar wtool noprint"><input type="password" id="pw-h" placeholder="Hasło nauczyciela" autocomplete="off" style="max-width:260px"><button class="btn" id="pw-go">Pokaż wyniki</button><span class="status" id="pw-st"></span></div>'+secBar("pw-sec","Wyniki otwarte").replace('class="secbar','style="display:none" class="secbar')+'<div id="pw-out"></div>':'<div class="empty">Moduł nie jest połączony z arkuszem Google.</div>');
   var go=$("#pw-go");if(!go)return;
-  function load(h){setStatus($("#pw-st"),"Wczytywanie…");return Promise.all([prLoad(),fetch(S.config.egzaminUrl+"?akcja=praktyka&haslo="+encodeURIComponent(h)).then(function(r){return r.json()})]).then(function(x){var r=x[1];
+  function load(h){setStatus($("#pw-st"),"Wczytywanie…");return Promise.all([prLoad(),apiRead("praktyka",{haslo:h})]).then(function(x){var r=x[1];
     if(!r.ok)throw new Error(r.blad||"Błąd");if(!r.karty)throw new Error("Skrypt Google jest w starej wersji — wdróż wersję 9.");
     D={oceny:r.oceny,karty:r.karty,zad:x[0].zadania};setStatus($("#pw-st"),"",true);secSet(h,function(){if(curHash()==="praktyka-wyniki")prWynikiView()});
     $(".wtool").style.display="none";var sb=$("#pw-sec");sb.style.display="";sb.querySelector("button").onclick=function(){secClear();prWynikiView()};render()})}
@@ -1256,7 +1259,7 @@ function wynikiView(){
   $("#w-f").onchange=render;
   go.onclick=function(){
     var h=$("#w-h").value||SEC.h;if(!h)return setStatus($("#w-st"),"Wpisz hasło.",false);$("#w-h").value="";setStatus($("#w-st"),"Wczytywanie…");
-    fetch(S.config.egzaminUrl+"?akcja=wyniki&haslo="+encodeURIComponent(h)).then(function(r){return r.json()}).then(function(r){
+    apiRead("wyniki",{haslo:h}).then(function(r){
       if(!r.ok) throw new Error(r.blad||"Błąd");
       secSet(h,function(){if(location.hash==="#wyniki")route()});$("#w-h").placeholder="Hasło przyjęte – odświeżenie wymaga ponownego wpisania";
       data=r.prace||[];setStatus($("#w-st"),data.length+" prac",true);
@@ -1461,7 +1464,7 @@ function wychowawcaView(){
   go.onclick=function(){
     var h=$("#wy-h").value,lg=$("#wy-l").value.trim().toLowerCase();if(!h)return setStatus($("#wy-st"),"Wpisz hasło.",false);
     $("#wy-h").value="";setStatus($("#wy-st"),"Wczytywanie…");
-    Promise.all([wyLibs(false),fetch(S.config.egzaminUrl+"?akcja=klasa&login="+encodeURIComponent(lg)+"&haslo="+encodeURIComponent(h)).then(function(r){return r.json()})]).then(function(x){var r=x[1];
+    Promise.all([wyLibs(false),apiRead("klasa",{login:lg,haslo:h})]).then(function(x){var r=x[1];
       if(!r.ok) throw new Error(/egzamin/i.test(r.blad||"")?"Skrypt Google jest w starej wersji — zaktualizuj go.":(r.blad||"Błąd"));
       if(r.dane===undefined&&r.info) throw new Error("Skrypt Google jest w starej wersji — zaktualizuj go.");
       if(!r.konto) throw new Error(lg?"Skrypt Google jest w starej wersji — konta wychowawców wymagają wersji 8.":"Skrypt Google jest w starej wersji — zaktualizuj go do wersji 8.");
@@ -1478,6 +1481,19 @@ function wyLock(){secClear();WY.dane=null;WY.konto=null;WY.listy=[];WY.konta=[];
 
 
 
+
+
+/* strona nie może być osadzona w ramce na obcej witrynie (clickjacking) */
+(function(){if(!/github\.io$/.test(location.hostname))return;try{if(window.top!==window.self&&window.top.location.hostname!==location.hostname)throw 0}catch(e){document.documentElement.style.display="none";try{window.top.location=location.href}catch(e2){}}})();
+/* odczyt z hasłem: POST (hasło nie trafia do adresu URL); starsza wersja skryptu → zapasowo GET */
+function apiRead(co,par){
+  var url=S.config.egzaminUrl,b={akcja:"odczyt",co:co};for(var k in par)b[k]=par[k];
+  return fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(r){
+    if(r&&r.srv)return r;
+    var q="?akcja="+encodeURIComponent(co);for(var k in par)q+="&"+k+"="+encodeURIComponent(par[k]);
+    return fetch(url+q).then(function(x){return x.json()});
+  });
+}
 /* ---------- symulacje (osobne strony w repozytorium, osadzane w ramce) ---------- */
 var SYMULACJE=[
   {id:"pid",nazwa:"Symulator regulatora PID",pill:"Automatyka · regulacja",opis:"Zbiornik z wodą, pompa i regulator PID. Zmieniaj nastawy Kp, Ki, Kd i obserwuj reakcję układu na wykresie. Ćwiczenia i teoria pod symulatorem.",src:"symulator-pid/index.html",kolor:"#079cde"},
@@ -1583,7 +1599,7 @@ function kalendarzView(){
   go.onclick=function(){
     var h=$("#kal-h").value,lg=$("#kal-l").value.trim().toLowerCase();if(!h)return setStatus($("#kal-st"),"Wpisz hasło.",false);
     $("#kal-h").value="";setStatus($("#kal-st"),"Wczytywanie…");
-    fetch(S.config.egzaminUrl+"?akcja=kalendarz&login="+encodeURIComponent(lg)+"&haslo="+encodeURIComponent(h)).then(function(r){return r.json()}).then(function(r){
+    apiRead("kalendarz",{login:lg,haslo:h}).then(function(r){
       if(!r.ok)throw new Error(r.blad||"Błąd");
       if(!r.konto||!r.wyd)throw new Error("Skrypt Google jest w starej wersji — kalendarz wymaga wersji 11.");
       secSet(h,kalLock);SEC.l=lg;KAL.wyd=r.wyd;KAL.konto=r.konto;setStatus($("#kal-st"),"",true);$("#kal-l").value="";
@@ -2061,7 +2077,7 @@ function fileExt(f){var x=(f.nazwa||"").split(".").pop().toUpperCase();return x|
 function fmtSize(b){b=+b||0;if(b>=1048576)return (b/1048576).toFixed(1).replace(".",",")+" MB";return Math.max(1,Math.round(b/1024))+" KB"}
 function fileUrl(f){var path=String(f.sciezka||"").split("/").map(encodeURIComponent).join("/");if(S.mode==="static")return path;var base=S.config.adresStrony||"";if(base&&base.slice(-1)!=="/")base+="/";return base+path}
 function absUrl(u){try{return new URL(u,location.href).href}catch(e){return u}}
-var PDFJS="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+var PDFJS=(/github\.io$/.test(location.hostname)||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))?"vendor/pdfjs/":"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
 function loadPdfJs(){return new Promise(function(res,rej){if(window.pdfjsLib)return res(window.pdfjsLib);var sc=document.createElement("script");sc.src=PDFJS+"pdf.min.js";sc.onload=function(){try{window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+"pdf.worker.min.js"}catch(e){}res(window.pdfjsLib)};sc.onerror=rej;document.head.appendChild(sc)})}
 function fileView(m,p,k,cr,adm){
   var f=m.plik,dl=fileUrl(f),ext=fileExt(f).toLowerCase();

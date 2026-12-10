@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3M+xUXQnSkzcHHovLyBhSMHSNRc1fjgYvqgTVxo+wrI=' 'sha256-/wzNdd1G6WaFNHDO3v0++Oyp8bnlaLWeAKC1jyUkRj4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://view.officeapps.live.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3M+xUXQnSkzcHHovLyBhSMHSNRc1fjgYvqgTVxo+wrI=' 'sha256-6YpkFOLLrKuYO46GM9OwLC+/cv6qeabHHdHGNwDdtW8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://view.officeapps.live.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -486,6 +486,27 @@ a:hover .lg-bolt,.brand:hover .lg-bolt{animation-duration:.8s}
 @keyframes rvUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 .tile .tart svg{transition:transform .35s cubic-bezier(.2,.7,.2,1)}.tile:hover .tart svg{transform:scale(1.04) translateY(-2px)}
 @media(prefers-reduced-motion:reduce){.hp-arm,.hp-fore,.hp-grip path,.hp-flow,.hp-shield,.hp-scan,.hp-node,.topic,.lg-bolt,.rv-in{animation:none!important}.hp-pk{display:none}.rv{opacity:1}}
+
+/* zachowanie */
+.zhead{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}.zhead h2{margin:0 0 4px}.zhead .toolbar{margin:0}
+.zsum{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:14px 0}
+.zsi{border:1px solid color-mix(in srgb,var(--k) 30%,white);background:color-mix(in srgb,var(--k) 7%,white);border-radius:10px;padding:8px 10px;text-align:center}
+.zsi b{display:block;font-size:22px;color:var(--k)}.zsi span{font-size:12px;color:var(--muted)}
+.zb{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--k);color:#fff;font-weight:600;font-size:12.5px;white-space:nowrap}
+.zb.sm{background:color-mix(in srgb,var(--k) 12%,white);color:var(--k);border:1px solid color-mix(in srgb,var(--k) 35%,white);font-weight:600}
+.zcap{font-size:11px;color:#a3301f}
+.zk{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:2px}
+.zk button{border:0;background:#f3f6fa;border-radius:6px;width:26px;height:24px;cursor:pointer;font-size:11px;color:var(--ink)}.zk button:hover:not(:disabled){background:#e3ebf4}.zk button:disabled{opacity:.35;cursor:default}
+.zk span{min-width:22px;text-align:center;font-weight:700;font-size:13px;color:var(--muted)}.zk span.up{color:#0a8a4f}.zk span.dn{color:#c2362b}
+.zt input.zu{width:100%;min-width:160px;font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:7px}
+.zust{border:1px solid var(--line2);border-radius:10px;padding:10px 14px;margin:0 0 14px;background:#fafcfd}.zust summary{cursor:pointer;font-weight:600}
+.zgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:10px}.zgrid h4{margin:0 0 6px;font-size:13px;color:var(--teal,#0f455e)}
+.zf{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin:5px 0}.zfi{display:flex;align-items:center;gap:4px}
+.zf input[type=number]{width:70px;font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;text-align:right}.zf em{font-style:normal;color:var(--muted);font-size:12px;min-width:34px}
+.zf.zchk{justify-content:flex-start}
+.zdet{display:grid;grid-template-columns:1fr 1.4fr;gap:16px;font-size:13px;padding:6px 0}.zdet ul{margin:4px 0 0;padding-left:16px}.zdet li.zp{color:#0a6b3d}.zdet li.zn{color:#a3301f}
+@media(max-width:820px){.zsum{grid-template-columns:repeat(3,1fr)}.zgrid,.zdet{grid-template-columns:1fr}}
+@media print{.zt input.zu{border:0;padding:0}}
 /* kalendarz */
 .kbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
 .knav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.knav h2{margin:0 6px;font-size:22px;min-width:190px;text-align:center}
@@ -1352,16 +1373,87 @@ function wyParse(wb){
   return out;
 }
 function wyMerge(a,b){var o=JSON.parse(JSON.stringify(a||{}));["oceny","frekwencja","zagrozenia","uwagi"].forEach(function(k){if(b[k]!==undefined)o[k]=b[k]});o.meta=Object.assign({},o.meta||{},b.meta||{});o.wczytano=new Date().toISOString();return o}
+
+/* --- panel wychowawcy: oceny z zachowania (propozycja z frekwencji i uwag + korekta wychowawcy) --- */
+var ZACH_OC=[["wzorowe","#0a8a4f"],["bardzo dobre","#2b66ae"],["dobre","#19829a"],["poprawne","#b88400"],["nieodpowiednie","#e0662b"],["naganne","#c2362b"]];
+var ZACH_DEF={start:100,poch:10,uwn:10,nbh:1,sp:0.5,bonus:10,p0:200,p1:150,p2:100,p3:50,p4:0,cap1:10,cap2:30,pkt:1};
+function zachUst(){var z=(WY.dane&&WY.dane.zach&&WY.dane.zach.ust)||{},o={};for(var k in ZACH_DEF)o[k]=(z[k]!=null&&!isNaN(z[k]))?+z[k]:ZACH_DEF[k];return o}
+function zachNeutral(x){return /neutral|informac/i.test((x.rodzaj||"")+" "+(x.typ||""))}
+function zachCalc(D,U){
+  var FR=D.frekwencja,UW=D.uwagi||[],nrs={};
+  wyStats(D).uczniowie.forEach(function(u){nrs[u.nr]=u.kto});UW.forEach(function(x){nrs[x.nr]=nrs[x.nr]||x.kto});
+  return Object.keys(nrs).map(Number).sort(function(a,b){return a-b}).map(function(nr){
+    var f=FR&&FR.uczniowie[nr]&&FR.uczniowie[nr].f["*"],nb=f?f.nb:0,sp=f?f.s:0,uw=UW.filter(function(x){return x.nr===nr&&!zachNeutral(x)});
+    var po=uw.filter(wyPochwala),ne=uw.filter(function(x){return !wyPochwala(x)});
+    var pu=function(x,def){return (U.pkt&&x.pkt!=null&&!isNaN(x.pkt)&&x.pkt!==0)?Math.abs(x.pkt):def};
+    var pP=po.reduce(function(s,x){return s+pu(x,U.poch)},0),pN=ne.reduce(function(s,x){return s+pu(x,U.uwn)},0);
+    var pF=f?U.bonus-(nb*U.nbh)-(sp*U.sp):0;
+    var pkt=Math.round((U.start+pP-pN+pF)*10)/10;
+    var idx=pkt>=U.p0?0:pkt>=U.p1?1:pkt>=U.p2?2:pkt>=U.p3?3:pkt>=U.p4?4:5,cap="";
+    if(U.cap2>0&&nb>U.cap2&&idx<4){idx=4;cap="ponad "+U.cap2+" h nieusprawiedliwionych – najwyżej nieodpowiednie"}
+    else if(U.cap1>0&&nb>U.cap1&&idx<3){idx=3;cap="ponad "+U.cap1+" h nieusprawiedliwionych – najwyżej poprawne"}
+    return {nr:nr,kto:nrs[nr],maF:!!f,nb:nb,sp:sp,pct:f?f.pct:null,po:po,ne:ne,pP:pP,pN:pN,pF:pF,pkt:pkt,auto:idx,cap:cap};
+  });
+}
+function zachBadge(i,small){var o=ZACH_OC[i];return '<span class="zb'+(small?" sm":"")+'" style="--k:'+o[1]+'">'+o[0]+'</span>'}
+function wyZach(){
+  var out=$("#wy-main");if(!out)return;var D=WY.dane;
+  if(!D||(!D.frekwencja&&!(D.uwagi||[]).length)){out.innerHTML='<div class="empty">Do wyliczenia zachowania potrzebne są zestawienia <b>frekwencji</b> i <b>uwag</b> z dziennika. Wczytaj je w zakładce „Analiza klasy”.</div>';return}
+  D.zach=D.zach||{};D.zach.kor=D.zach.kor||{};var K=D.zach.kor,U=zachUst(),L=zachCalc(D,U);
+  var fin=function(r){var k=K[r.nr]||{};return Math.max(0,Math.min(5,r.auto-(k.d||0)))};
+  var cnt=[0,0,0,0,0,0];L.forEach(function(r){cnt[fin(r)]++});
+  var num=function(id,lab,v,step,suf){return '<label class="zf"><span>'+lab+'</span><span class="zfi"><input type="number" id="zu-'+id+'" value="'+v+'" step="'+(step||1)+'">'+(suf?'<em>'+suf+'</em>':'')+'</span></label>'};
+  out.innerHTML='<div class="panel zpanel">'+
+    '<div class="zhead"><div><h2>Oceny z zachowania</h2><p class="note">Propozycja liczona automatycznie z frekwencji i uwag. Ostateczną ocenę ustalasz ty – strzałkami podwyższasz lub obniżasz ją o stopień i wpisujesz uzasadnienie.</p></div>'+
+    '<div class="toolbar noprint"><button class="btn" id="zs-save">Zapisz oceny</button><button class="btn ghost" id="zs-pr">🖨 Drukuj</button><span class="status" id="zs-st"></span></div></div>'+
+    '<div class="zsum">'+ZACH_OC.map(function(o,i){return '<div class="zsi" style="--k:'+o[1]+'"><b>'+cnt[i]+'</b><span>'+o[0]+'</span></div>'}).join("")+'</div>'+
+    (!D.frekwencja?'<p class="pnote">Brak zestawienia frekwencji – liczone są tylko uwagi.</p>':'')+(!(D.uwagi||[]).length?'<p class="pnote">Brak zestawienia uwag – liczona jest tylko frekwencja.</p>':'')+
+    '<details class="zust noprint"><summary>⚙ Zasady punktacji (dopasuj do statutu szkoły)</summary><div class="zgrid">'+
+      '<div><h4>Punkty</h4>'+num("start","Punkty na start",U.start)+num("poch","Pochwała",U.poch,1,"+ pkt")+num("uwn","Uwaga negatywna",U.uwn,1,"− pkt")+
+        '<label class="zf zchk"><input type="checkbox" id="zu-pkt"'+(U.pkt?" checked":"")+'> używaj punktów z dziennika, jeśli są podane przy uwadze</label></div>'+
+      '<div><h4>Frekwencja</h4>'+num("nbh","Za 1 godz. nieusprawiedliwioną",U.nbh,0.5,"− pkt")+num("sp","Za 1 spóźnienie nieusprawiedliwione",U.sp,0.5,"− pkt")+num("bonus","Pula za frekwencję (dostaje każdy)",U.bonus,1,"+ pkt")+
+        num("cap1","Powyżej … h nieuspr. najwyżej „poprawne”",U.cap1,1,"h")+num("cap2","Powyżej … h nieuspr. najwyżej „nieodpowiednie”",U.cap2,1,"h")+'<p class="note" style="margin:4px 0 0">0 = bez ograniczenia</p></div>'+
+      '<div><h4>Progi ocen (od … pkt)</h4>'+["p0","p1","p2","p3","p4"].map(function(k,i){return num(k,ZACH_OC[i][0],U[k])}).join("")+'<p class="note" style="margin:4px 0 0">Poniżej progu „nieodpowiednie” – naganne.</p></div>'+
+    '</div><div class="toolbar" style="margin:10px 0 0"><button class="btn sm" id="zu-ok">Przelicz</button><button class="btn ghost sm" id="zu-def">Przywróć domyślne</button></div></details>'+
+    '<div class="wytw"><table class="wyt zt"><thead><tr><th>Nr</th><th>Uczeń</th><th title="Godziny nieusprawiedliwione">Nieuspr. [h]</th><th title="Spóźnienia nieusprawiedliwione">Spóźn.</th><th>Pochwały</th><th>Uwagi</th><th>Punkty</th><th>Propozycja</th><th class="noprint">Korekta</th><th>Ocena</th><th>Uzasadnienie korekty</th></tr></thead><tbody>'+
+    L.map(function(r){var k=K[r.nr]||{},fi=fin(r),d=k.d||0;
+      var tip="Start "+U.start+" · pochwały +"+r.pP+" · uwagi −"+r.pN+" · frekwencja "+(r.pF>=0?"+":"")+(Math.round(r.pF*10)/10);
+      return '<tr class="wr" data-zr="'+r.nr+'"><td>'+r.nr+'</td><td><b>'+esc(r.kto)+'</b></td><td class="'+(U.cap1>0&&r.nb>U.cap1?"bad":"")+'">'+(r.maF?r.nb:"—")+'</td><td>'+(r.maF?r.sp:"—")+'</td><td>'+(r.po.length||"—")+'</td><td class="'+(r.ne.length?"bad":"")+'">'+(r.ne.length||"—")+'</td>'+
+        '<td title="'+esc(tip)+'"><b>'+String(r.pkt).replace(".",",")+'</b></td><td>'+zachBadge(r.auto,1)+(r.cap?'<div class="zcap" title="'+esc(r.cap)+'">ograniczenie</div>':'')+'</td>'+
+        '<td class="noprint"><div class="zk"><button data-zd="'+r.nr+'" data-v="-1" title="Obniż o stopień"'+(fi>=5?" disabled":"")+'>▼</button><span class="'+(d>0?"up":d<0?"dn":"")+'">'+(d>0?"+"+d:d<0?d:"0")+'</span><button data-zd="'+r.nr+'" data-v="1" title="Podwyższ o stopień"'+(fi<=0?" disabled":"")+'>▲</button></div></td>'+
+        '<td>'+zachBadge(fi)+'</td><td><input type="text" class="zu" data-zu="'+r.nr+'" maxlength="300" value="'+esc(k.u||"")+'" placeholder="'+(d?"wymagane przy korekcie":"")+'"></td></tr>'+
+        '<tr class="wyd" id="zd-'+r.nr+'" hidden><td></td><td colspan="10"><div class="zdet"><div><b>Frekwencja:</b> '+(r.maF?(r.pct!=null?wyFmt(r.pct,1)+"% obecności · ":"")+r.nb+" h nieusprawiedliwionych · "+r.sp+" spóźnień nieusprawiedliwionych":"brak danych")+'<br><span class="note">'+esc(tip)+'</span>'+(r.cap?'<br><span class="zcap">'+esc(r.cap)+'</span>':'')+'</div>'+
+          '<div><b>Uwagi i pochwały:</b>'+(r.po.length+r.ne.length?'<ul>'+r.po.concat(r.ne).map(function(x){var p=wyPochwala(x);return '<li class="'+(p?"zp":"zn")+'">'+(p?"＋ ":"− ")+esc(x.kategoria||x.rodzaj||"")+(x.tresc?': '+esc(String(x.tresc).slice(0,160)):'')+(x.pkt!=null&&!isNaN(x.pkt)?' <em>('+x.pkt+' pkt)</em>':'')+'</li>'}).join("")+'</ul>':' brak')+'</div></div></td></tr>'}).join("")+
+    '</tbody></table></div><p class="note" style="margin-top:10px">Najedź na punkty, aby zobaczyć, z czego wynikają. Kliknij wiersz ucznia, aby zobaczyć jego uwagi i frekwencję.</p></div>';
+  var dirty=function(){var st=$("#zs-st");if(st)setStatus(st,"Niezapisane zmiany",false)};
+  $$("[data-zd]").forEach(function(b){b.onclick=function(ev){ev.stopPropagation();var n=b.dataset.zd,k=K[n]=K[n]||{};k.d=Math.max(-5,Math.min(5,(k.d||0)+(+b.dataset.v)));if(!k.d&&!k.u)delete K[n];WY.zDirty=1;wyZach();dirty()}});
+  $$("[data-zu]").forEach(function(i){i.onclick=function(ev){ev.stopPropagation()};i.oninput=function(){var n=i.dataset.zu,k=K[n]=K[n]||{};k.u=i.value.slice(0,300);if(!k.d&&!k.u)delete K[n];WY.zDirty=1;dirty()}});
+  $$("[data-zr]").forEach(function(tr){tr.onclick=function(){var d=$("#zd-"+tr.dataset.zr);if(d)d.hidden=!d.hidden}});
+  var rd=function(){var o={};for(var k in ZACH_DEF){var e=$("#zu-"+k);if(!e)continue;o[k]=k==="pkt"?(e.checked?1:0):(+e.value||0)}return o};
+  $("#zu-ok").onclick=function(){D.zach.ust=rd();WY.zDirty=1;WY.zOpen=1;wyZach();dirty()};
+  $("#zu-def").onclick=function(){D.zach.ust={};WY.zDirty=1;WY.zOpen=1;wyZach();dirty()};
+  if(WY.zOpen){var dt=out.querySelector(".zust");if(dt)dt.open=true}
+  if(WY.zDirty)dirty();
+  $("#zs-pr").onclick=function(){$$(".zt .wyd").forEach(function(x){x.hidden=true});window.print()};
+  $("#zs-save").onclick=function(){
+    var brak=L.filter(function(r){var k=K[r.nr];return k&&k.d&&!String(k.u||"").trim()});
+    if(brak.length)return setStatus($("#zs-st"),"Dopisz uzasadnienie korekty: "+brak.map(function(r){return r.nr+". "+r.kto}).join(", "),false);
+    var b=this;b.disabled=true;setStatus($("#zs-st"),"Zapisywanie…");
+    D.zach.zapisano=new Date().toISOString();
+    D.zach.oceny={};L.forEach(function(r){D.zach.oceny[r.nr]=ZACH_OC[fin(r)][0]});
+    wyApi({akcja:"zapiszKlase",dane:JSON.stringify(D)}).then(function(){b.disabled=false;WY.zDirty=0;setStatus($("#zs-st"),"Zapisano "+new Date().toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"}),true)}).catch(function(e){b.disabled=false;setStatus($("#zs-st"),e.message||"Nie udało się zapisać.",false)});
+  };
+}
 /* --- panel wychowawcy: zakładki, checklisty, konta --- */
 function wyApi(body){body.login=SEC.l||"";body.haslo=SEC.h;return fetch(S.config.egzaminUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(r){if(!r.ok)throw new Error(r.blad||"Błąd");return r})}
-function wyTabs(){var K=WY.konto||{},t=WY.tab||"analiza",it=[["analiza","📊 Analiza klasy"],["listy","✅ Checklisty ("+(WY.listy||[]).length+")"],["konta",K.admin?"👥 Konta wychowawców":"👤 Moje konto"]];
+function wyTabs(){var K=WY.konto||{},t=WY.tab||"analiza",it=[["analiza","📊 Analiza klasy"],["zach","🎓 Zachowanie"],["listy","✅ Checklisty ("+(WY.listy||[]).length+")"],["konta",K.admin?"👥 Konta wychowawców":"👤 Moje konto"]];
   return '<div class="tabs wytabs noprint" style="--c:#19829a">'+it.map(function(x){return '<button data-wyt="'+x[0]+'" class="'+(t===x[0]?"on":"")+'">'+x[1]+'</button>'}).join("")+'</div>'}
 function wyRender(){
   WY.charts.forEach(function(c){try{c.destroy()}catch(e){}});WY.charts=[];
   var out=$("#wy-out");if(!out)return;
   out.innerHTML=wyTabs()+'<div id="wy-main"></div>';
   $$("[data-wyt]").forEach(function(b){b.onclick=function(){WY.tab=b.dataset.wyt;wyRender()}});
-  var t=WY.tab||"analiza";if(t==="listy")return wyListy();if(t==="konta")return wyKonta();wyAnaliza();
+  var t=WY.tab||"analiza";if(t==="zach")return wyZach();if(t==="listy")return wyListy();if(t==="konta")return wyKonta();wyAnaliza();
 }
 function wyUczniowie(){if(!WY.dane)return [];return wyStats(WY.dane).uczniowie.map(function(u){return {nr:u.nr,kto:u.kto}})}
 function wyId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}

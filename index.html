@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3M+xUXQnSkzcHHovLyBhSMHSNRc1fjgYvqgTVxo+wrI=' 'sha256-IwxS7WOfibLtRBfXi59Oaq/ksLSWUeEaFtKgAwD3hAo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://view.officeapps.live.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3M+xUXQnSkzcHHovLyBhSMHSNRc1fjgYvqgTVxo+wrI=' 'sha256-eQDuyKhlsX4eEuXy9/erh/7O3GUAN2sUPlJFa+bG0k4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://view.officeapps.live.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1383,7 +1383,7 @@ function wyMerge(a,b){var o=JSON.parse(JSON.stringify(a||{}));["oceny","frekwenc
 /* --- panel wychowawcy: oceny z zachowania (propozycja z frekwencji i uwag + korekta wychowawcy) --- */
 var ZACH_OC=[["wzorowe","#0a8a4f"],["bardzo dobre","#2b66ae"],["dobre","#19829a"],["poprawne","#b88400"],["nieodpowiednie","#e0662b"],["naganne","#c2362b"]];
 var ZACH_AKT=[["su","Samorząd uczniowski / samorząd klasowy",15],["poczet","Poczet sztandarowy",15],["imprezy","Pomoc w organizacji uroczystości i imprez szkolnych",10],["klasa","Praca na rzecz klasy (gazetka, wycieczki, dekoracje)",10],["wolont","Wolontariat i akcje charytatywne",10],["kola","Aktywny udział w kołach i zajęciach dodatkowych",10],["dzien","Dni otwarte, targi edukacyjne, promocja szkoły",10],["pomoc","Pomoc koleżeńska w nauce",5]];
-var ZACH_DEF={start:100,poch:10,uwn:10,nbh:1,sp:0.5,bonus:10,p0:200,p1:150,p2:100,p3:50,p4:0,cap1:10,cap2:30,pkt:1};
+var ZACH_DEF={start:100,poch:10,uwn:10,nbh:1,sp:0.5,bonus:10,p0:200,p1:150,p2:100,p3:50,p4:0,pkt:1};
 function zachAkt(){var a=WY.dane&&WY.dane.zach&&WY.dane.zach.akt;return (a&&a.length?a:ZACH_AKT).map(function(x){return {id:x[0],n:x[1],p:+x[2]||0}})}
 function zachUst(){var z=(WY.dane&&WY.dane.zach&&WY.dane.zach.ust)||{},o={};for(var k in ZACH_DEF)o[k]=(z[k]!=null&&!isNaN(z[k]))?+z[k]:ZACH_DEF[k];return o}
 function zachNeutral(x){return /neutral|informac/i.test((x.rodzaj||"")+" "+(x.typ||""))}
@@ -1398,10 +1398,8 @@ function zachCalc(D,U){var AK=zachAkt(),KO=(D.zach&&D.zach.kor)||{};
     var pF=f?U.bonus-(nb*U.nbh)-(sp*U.sp):0;
     var zz=((KO[nr]||{}).z||[]),zA=AK.filter(function(a){return zz.indexOf(a.id)>=0}),pZ=zA.reduce(function(s,a){return s+a.p},0);
     var pkt=Math.round((U.start+pP-pN+pF+pZ)*10)/10;
-    var idx=pkt>=U.p0?0:pkt>=U.p1?1:pkt>=U.p2?2:pkt>=U.p3?3:pkt>=U.p4?4:5,cap="";
-    if(U.cap2>0&&nb>U.cap2&&idx<4){idx=4;cap="ponad "+U.cap2+" h nieusprawiedliwionych – najwyżej nieodpowiednie"}
-    else if(U.cap1>0&&nb>U.cap1&&idx<3){idx=3;cap="ponad "+U.cap1+" h nieusprawiedliwionych – najwyżej poprawne"}
-    return {nr:nr,kto:nrs[nr],maF:!!f,nb:nb,sp:sp,pct:f?f.pct:null,po:po,ne:ne,pP:pP,pN:pN,pF:pF,pZ:pZ,zA:zA,pkt:pkt,auto:idx,cap:cap};
+    var idx=pkt>=U.p0?0:pkt>=U.p1?1:pkt>=U.p2?2:pkt>=U.p3?3:pkt>=U.p4?4:5;
+    return {nr:nr,kto:nrs[nr],maF:!!f,nb:nb,sp:sp,pct:f?f.pct:null,po:po,ne:ne,pP:pP,pN:pN,pF:pF,pZ:pZ,zA:zA,pkt:pkt,auto:idx};
   });
 }
 function zachBadge(i,small){var o=ZACH_OC[i];return '<span class="zb'+(small?" sm":"")+'" style="--k:'+o[1]+'">'+o[0]+'</span>'}
@@ -1420,20 +1418,19 @@ function wyZach(){
     '<details class="zust noprint"><summary>⚙ Zasady punktacji (dopasuj do statutu szkoły)</summary><div class="zgrid">'+
       '<div><h4>Punkty</h4>'+num("start","Punkty na start",U.start)+num("poch","Pochwała",U.poch,1,"+ pkt")+num("uwn","Uwaga negatywna",U.uwn,1,"− pkt")+
         '<label class="zf zchk"><input type="checkbox" id="zu-pkt"'+(U.pkt?" checked":"")+'> używaj punktów z dziennika, jeśli są podane przy uwadze</label></div>'+
-      '<div><h4>Frekwencja</h4>'+num("nbh","Za 1 godz. nieusprawiedliwioną",U.nbh,0.5,"− pkt")+num("sp","Za 1 spóźnienie nieusprawiedliwione",U.sp,0.5,"− pkt")+num("bonus","Pula za frekwencję (dostaje każdy)",U.bonus,1,"+ pkt")+
-        num("cap1","Powyżej … h nieuspr. najwyżej „poprawne”",U.cap1,1,"h")+num("cap2","Powyżej … h nieuspr. najwyżej „nieodpowiednie”",U.cap2,1,"h")+'<p class="note" style="margin:4px 0 0">0 = bez ograniczenia</p></div>'+
+      '<div><h4>Frekwencja</h4>'+num("nbh","Za 1 godz. nieusprawiedliwioną",U.nbh,0.5,"− pkt")+num("sp","Za 1 spóźnienie nieusprawiedliwione",U.sp,0.5,"− pkt")+num("bonus","Pula za frekwencję (dostaje każdy)",U.bonus,1,"+ pkt")+'</div>'+
       '<div><h4>Progi ocen (od … pkt)</h4>'+["p0","p1","p2","p3","p4"].map(function(k,i){return num(k,ZACH_OC[i][0],U[k])}).join("")+'<p class="note" style="margin:4px 0 0">Poniżej progu „nieodpowiednie” – naganne.</p></div>'+
     '</div><h4 style="margin:14px 0 6px">Zaangażowanie w życie szkoły i klasy (pola do zaznaczania)</h4><div id="zak-ed">'+AK.map(function(a){return '<div class="zaed"><input type="text" class="zan" maxlength="90" value="'+esc(a.n)+'" data-id="'+esc(a.id)+'"><input type="number" class="zap" value="'+a.p+'"><em>pkt</em><button class="zadel" title="Usuń">✕</button></div>'}).join("")+'</div><button class="btn ghost sm" id="zak-add" style="margin-top:6px">＋ Dodaj pozycję</button>'+
     '<div class="toolbar" style="margin:10px 0 0"><button class="btn sm" id="zu-ok">Przelicz</button><button class="btn ghost sm" id="zu-def">Przywróć domyślne</button></div></details>'+
     '<div class="wytw"><table class="wyt zt"><thead><tr><th>Nr</th><th>Uczeń</th><th title="Godziny nieusprawiedliwione">Nieuspr. [h]</th><th title="Spóźnienia nieusprawiedliwione">Spóźn.</th><th title="Pochwały i reprezentowanie szkoły">Pochwały</th><th>Uwagi</th><th>Zaangażowanie</th><th>Punkty</th><th>Propozycja</th><th class="noprint">Korekta</th><th>Ocena</th><th>Uzasadnienie korekty</th></tr></thead><tbody>'+
     L.map(function(r){var k=K[r.nr]||{},fi=fin(r),d=k.d||0;
       var tip="Start "+U.start+" · pochwały i reprezentowanie szkoły +"+r.pP+" · uwagi −"+r.pN+" · frekwencja "+(r.pF>=0?"+":"")+(Math.round(r.pF*10)/10)+" · zaangażowanie +"+r.pZ;
-      return '<tr class="wr" data-zr="'+r.nr+'"><td>'+r.nr+'</td><td><b>'+esc(r.kto)+'</b></td><td class="'+(U.cap1>0&&r.nb>U.cap1?"bad":"")+'">'+(r.maF?r.nb:"—")+'</td><td>'+(r.maF?r.sp:"—")+'</td><td>'+(r.po.length||"—")+'</td><td class="'+(r.ne.length?"bad":"")+'">'+(r.ne.length||"—")+'</td>'+
+      return '<tr class="wr" data-zr="'+r.nr+'"><td>'+r.nr+'</td><td><b>'+esc(r.kto)+'</b></td><td >'+(r.maF?r.nb:"—")+'</td><td>'+(r.maF?r.sp:"—")+'</td><td>'+(r.po.length||"—")+'</td><td class="'+(r.ne.length?"bad":"")+'">'+(r.ne.length||"—")+'</td>'+
         '<td><button class="zzb'+(r.zA.length?" on":"")+'" data-zz="'+r.nr+'" title="'+esc(r.zA.map(function(a){return a.n}).join(", ")||"Zaznacz zaangażowanie ucznia")+'">'+(r.zA.length?"✔ "+r.zA.length+" · +"+r.pZ:"＋ dodaj")+'</button></td>'+
-        '<td title="'+esc(tip)+'"><b>'+String(r.pkt).replace(".",",")+'</b></td><td>'+zachBadge(r.auto,1)+(r.cap?'<div class="zcap" title="'+esc(r.cap)+'">ograniczenie</div>':'')+'</td>'+
+        '<td title="'+esc(tip)+'"><b>'+String(r.pkt).replace(".",",")+'</b></td><td>'+zachBadge(r.auto,1)+''+'</td>'+
         '<td class="noprint"><div class="zk"><button data-zd="'+r.nr+'" data-v="-1" title="Obniż o stopień"'+(fi>=5?" disabled":"")+'>▼</button><span class="'+(d>0?"up":d<0?"dn":"")+'">'+(d>0?"+"+d:d<0?d:"0")+'</span><button data-zd="'+r.nr+'" data-v="1" title="Podwyższ o stopień"'+(fi<=0?" disabled":"")+'>▲</button></div></td>'+
         '<td>'+zachBadge(fi)+'</td><td><input type="text" class="zu" data-zu="'+r.nr+'" maxlength="300" value="'+esc(k.u||"")+'" placeholder="'+(d?"wymagane przy korekcie":"")+'"></td></tr>'+
-        '<tr class="wyd" id="zd-'+r.nr+'" hidden><td></td><td colspan="11"><div class="zakt"><b>Zaangażowanie w życie szkoły i klasy:</b><div class="zaktl">'+AK.map(function(a){var on=r.zA.some(function(x){return x.id===a.id});return '<label class="zch'+(on?" on":"")+'"><input type="checkbox" data-zc="'+r.nr+'" value="'+esc(a.id)+'"'+(on?" checked":"")+'> '+esc(a.n)+' <em>+'+a.p+'</em></label>'}).join("")+'</div></div><div class="zdet"><div><b>Frekwencja:</b> '+(r.maF?(r.pct!=null?wyFmt(r.pct,1)+"% obecności · ":"")+r.nb+" h nieusprawiedliwionych · "+r.sp+" spóźnień nieusprawiedliwionych":"brak danych")+'<br><span class="note">'+esc(tip)+'</span>'+(r.cap?'<br><span class="zcap">'+esc(r.cap)+'</span>':'')+'</div>'+
+        '<tr class="wyd" id="zd-'+r.nr+'" hidden><td></td><td colspan="11"><div class="zakt"><b>Zaangażowanie w życie szkoły i klasy:</b><div class="zaktl">'+AK.map(function(a){var on=r.zA.some(function(x){return x.id===a.id});return '<label class="zch'+(on?" on":"")+'"><input type="checkbox" data-zc="'+r.nr+'" value="'+esc(a.id)+'"'+(on?" checked":"")+'> '+esc(a.n)+' <em>+'+a.p+'</em></label>'}).join("")+'</div></div><div class="zdet"><div><b>Frekwencja:</b> '+(r.maF?(r.pct!=null?wyFmt(r.pct,1)+"% obecności · ":"")+r.nb+" h nieusprawiedliwionych · "+r.sp+" spóźnień nieusprawiedliwionych":"brak danych")+'<br><span class="note">'+esc(tip)+'</span>'+''+'</div>'+
           '<div><b>Uwagi i pochwały:</b>'+(r.po.length+r.ne.length?'<ul>'+r.po.concat(r.ne).map(function(x){var p=wyPochwala(x);return '<li class="'+(p?"zp":"zn")+'">'+(p?"＋ ":"− ")+esc(x.kategoria||x.rodzaj||"")+(x.tresc?': '+esc(String(x.tresc).slice(0,160)):'')+(x.pkt!=null&&!isNaN(x.pkt)?' <em>('+x.pkt+' pkt)</em>':'')+'</li>'}).join("")+'</ul>':' brak')+'</div></div></td></tr>'}).join("")+
     '</tbody></table></div><p class="note" style="margin-top:10px">Najedź na punkty, aby zobaczyć, z czego wynikają. Kliknij wiersz ucznia, aby zobaczyć jego uwagi i frekwencję.</p></div>';
   var dirty=function(){var st=$("#zs-st");if(st)setStatus(st,"Niezapisane zmiany",false)};

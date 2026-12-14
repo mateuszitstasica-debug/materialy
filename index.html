@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3M+xUXQnSkzcHHovLyBhSMHSNRc1fjgYvqgTVxo+wrI=' 'sha256-BWYX5CUr8J8ab5pWt75xaENgP1Nc0cB3oe/Q0ozvvdk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://view.officeapps.live.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3M+xUXQnSkzcHHovLyBhSMHSNRc1fjgYvqgTVxo+wrI=' 'sha256-5DzMNW6wJu5j9U4fdBFZJ+QgJzIF7nrmiLGwY3yKuXA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://view.officeapps.live.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -487,6 +487,11 @@ a:hover .lg-bolt,.brand:hover .lg-bolt{animation-duration:.8s}
 .tile .tart svg{transition:transform .35s cubic-bezier(.2,.7,.2,1)}.tile:hover .tart svg{transform:scale(1.04) translateY(-2px)}
 @media(prefers-reduced-motion:reduce){.hp-arm,.hp-fore,.hp-grip path,.hp-flow,.hp-shield,.hp-scan,.hp-node,.topic,.lg-bolt,.rv-in{animation:none!important}.hp-pk{display:none}.rv{opacity:1}}
 
+/* wigilia */
+.wgrid{display:grid;grid-template-columns:1.7fr 1fr;gap:22px;margin-top:10px}.wgrid h4{margin:0 0 6px;font-size:13px;color:var(--teal,#0f455e)}
+.wlist{display:flex;flex-wrap:wrap;gap:6px}.wlist .zch{font-size:13px}.wnr{color:var(--muted);font-size:12px}.wlist .zadel{width:20px;height:20px;font-size:10px}
+.wres{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;margin-top:10px}.wres div{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px}.wres span{color:#0a8a4f;font-weight:700;margin:0 6px}
+@media(max-width:820px){.wgrid{grid-template-columns:1fr}}
 /* zachowanie */
 .zzb{border:1px dashed var(--line);background:#fff;border-radius:7px;padding:3px 8px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap}.zzb.on{border:1px solid #9fd3bb;background:#eaf7f0;color:#0a6b3d;font-weight:600}
 .zakt{padding:6px 0 10px;border-bottom:1px dashed var(--line2);margin-bottom:6px;font-size:13px}.zaktl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -1498,16 +1503,75 @@ function zachPdf(L,K,U,fin){
   var d=f.contentWindow.document;d.open();d.write(html);d.close();
   setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}},150);
 }
+
+/* --- panel wychowawcy: losowanie prezentów na wigilię klasową --- */
+function wigImie(k){var p=String(k||"").trim().split(/\s+/);return p.length>1?p[1]+" "+p[0]:p[0]||""}
+function wigOsoby(D){var m={};try{wyStats(D).uczniowie.forEach(function(u){m[u.nr]=u.kto})}catch(e){}(D.uwagi||[]).forEach(function(x){if(x.nr&&!m[x.nr])m[x.nr]=x.kto});
+  return Object.keys(m).map(Number).sort(function(a,b){return a-b}).map(function(n){return {id:"u"+n,nr:n,kto:m[n]}})}
+function wigLos(ids){var a=ids.slice(),r=new Uint32Array(a.length);crypto.getRandomValues(r);
+  for(var i=a.length-1;i>0;i--){var j=r[i]%(i+1),t=a[i];a[i]=a[j];a[j]=t}
+  var o={};a.forEach(function(id,i){o[id]=a[(i+1)%a.length]});return o}
+function wyWig(){
+  var out=$("#wy-main");if(!out)return;var D=WY.dane;
+  if(!D){out.innerHTML='<div class="empty">Najpierw wczytaj zestawienia z dziennika w zakładce „Analiza klasy” – lista uczniów jest brana z nich.</div>';return}
+  var W=D.wig=D.wig||{},U=wigOsoby(D);W.wyl=W.wyl||[];W.dod=W.dod||[];
+  var wszyscy=U.concat(W.dod.map(function(x){return {id:x.id,kto:x.kto,dod:1}})),nm={};wszyscy.forEach(function(o){nm[o.id]=o.dod?o.kto:wigImie(o.kto)});
+  var bior=wszyscy.filter(function(o){return W.wyl.indexOf(o.id)<0}),P=W.pary||null;
+  var aktualne=P&&bior.every(function(o){return P[o.id]})&&Object.keys(P).length===bior.length;
+  out.innerHTML='<div class="panel wpanel"><div class="zhead"><div><h2>🎄 Losowanie prezentów na wigilię klasową</h2><p class="note">Każdy losuje jedną osobę, dla której kupuje prezent. Nikt nie wylosuje siebie ani osoby, która wylosowała jego. Wyniki są ukryte – rozdaj uczniom wydrukowane karteczki.</p></div></div>'+
+   '<div class="wgrid"><div><h4>Kto bierze udział ('+bior.length+')</h4><p class="note" style="margin:0 0 6px">Odznacz osoby, które nie biorą udziału.</p><div class="wlist">'+
+   wszyscy.map(function(o){var on=W.wyl.indexOf(o.id)<0;return '<label class="zch'+(on?" on":"")+'"><input type="checkbox" data-wo="'+esc(o.id)+'"'+(on?" checked":"")+'> '+(o.nr?'<span class="wnr">'+o.nr+'.</span> ':'')+esc(nm[o.id])+(o.dod?' <button class="zadel" data-wd="'+esc(o.id)+'" title="Usuń">✕</button>':'')+'</label>'}).join("")+'</div>'+
+   '<div class="zaed" style="margin-top:8px;max-width:420px"><input type="text" class="zan" id="wg-dn" maxlength="60" placeholder="Dodaj osobę spoza listy, np. wychowawca"><button class="btn ghost sm" id="wg-da">＋ Dodaj</button></div></div>'+
+   '<div><h4>Ustawienia</h4><label class="zf"><span>Kwota prezentu</span><span class="zfi"><input type="text" id="wg-kw" maxlength="20" value="'+esc(W.kwota||"30 zł")+'" style="width:110px"></span></label>'+
+   '<label class="zf"><span>Data wigilii</span><span class="zfi"><input type="text" id="wg-dt" maxlength="30" value="'+esc(W.data||"")+'" placeholder="np. 19 grudnia" style="width:140px"></span></label>'+
+   '<label class="zf" style="display:block"><span>Dopisek na karteczce</span><input type="text" id="wg-txt" maxlength="120" value="'+esc(W.txt||"Zachowaj w tajemnicy, kogo wylosowałeś/-aś!")+'" style="width:100%;margin-top:4px;font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:7px"></label></div></div>'+
+   '<div class="toolbar" style="margin-top:14px"><button class="btn" id="wg-los"'+(bior.length<3?" disabled":"")+'>🎲 '+(P?"Losuj ponownie":"Losuj")+'</button>'+
+   (P?'<button class="btn ghost" id="wg-pdf"'+(aktualne?'':' disabled')+'>🖨 Karteczki do rozdania (PDF)</button><button class="btn ghost" id="wg-pok">👁 '+(WY.wigPok?"Ukryj wyniki":"Pokaż wyniki")+'</button>':'')+
+   '<span class="status" id="wg-st"></span></div>'+
+   (bior.length<3?'<p class="pnote">Do losowania potrzebne są co najmniej 3 osoby.</p>':'')+
+   (P?(aktualne?'<p class="note">Wylosowano '+new Date(W.kiedy).toLocaleString("pl-PL",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})+' · '+bior.length+' osób. Losowanie jest zapisane – nie zmieni się po odświeżeniu strony.</p>':'<p class="pnote">Lista uczestników zmieniła się od ostatniego losowania – wylosuj ponownie.</p>')+
+     (WY.wigPok&&aktualne?'<div class="wres">'+bior.map(function(o){return '<div><b>'+esc(nm[o.id])+'</b><span>→</span>'+esc(nm[P[o.id]]||"?")+'</div>'}).join("")+'</div>':''):'')+
+   '</div>';
+  var zap=function(msg){setStatus($("#wg-st"),"Zapisywanie…");return wyApi({akcja:"zapiszKlase",dane:JSON.stringify(D)}).then(function(){setStatus($("#wg-st"),msg||"Zapisano",true)}).catch(function(e){setStatus($("#wg-st"),e.message||"Nie udało się zapisać.",false)})};
+  var ust=function(){W.kwota=$("#wg-kw").value.trim();W.data=$("#wg-dt").value.trim();W.txt=$("#wg-txt").value.trim()};
+  ["#wg-kw","#wg-dt","#wg-txt"].forEach(function(id){$(id).onchange=function(){ust();zap()}});
+  $$("[data-wo]").forEach(function(c){c.onchange=function(){var id=c.dataset.wo;W.wyl=W.wyl.filter(function(x){return x!==id});if(!c.checked)W.wyl.push(id);wyWig();zap()}});
+  $$("[data-wd]").forEach(function(b){b.onclick=function(ev){ev.preventDefault();var id=b.dataset.wd;W.dod=W.dod.filter(function(x){return x.id!==id});W.wyl=W.wyl.filter(function(x){return x!==id});wyWig();zap()}});
+  var dodaj=function(){var v=$("#wg-dn").value.trim();if(!v)return;W.dod.push({id:"d"+Date.now().toString(36),kto:v.slice(0,60)});wyWig();zap()};
+  $("#wg-da").onclick=dodaj;$("#wg-dn").onkeydown=function(e){if(e.key==="Enter")dodaj()};
+  $("#wg-los").onclick=function(){if(P&&!confirmAsk())return;ust();W.pary=wigLos(bior.map(function(o){return o.id}));W.kiedy=new Date().toISOString();WY.wigPok=0;wyWig();zap("Wylosowano i zapisano")};
+  function confirmAsk(){var b=$("#wg-los");if(b.dataset.ok)return true;b.dataset.ok=1;b.textContent="🎲 Na pewno? Kliknij jeszcze raz";setTimeout(function(){if(b.isConnected){delete b.dataset.ok;b.textContent="🎲 Losuj ponownie"}},4000);return false}
+  if(P){$("#wg-pok").onclick=function(){WY.wigPok=!WY.wigPok;wyWig()};var pd=$("#wg-pdf");if(pd)pd.onclick=function(){ust();wigPdf(bior,nm,P,W)}}
+}
+function wigPdf(bior,nm,P,W){
+  var kl=((WY.dane&&WY.dane.meta)||{}).klasa||"";
+  var css='@page{size:A4;margin:8mm}*{box-sizing:border-box}body{margin:0;font:10pt/1.3 Roboto,"Segoe UI",Arial,sans-serif;color:#191919;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+   '.g{display:grid;grid-template-columns:1fr 1fr;gap:0}.c{height:69mm;border:1px dashed #9aa;padding:4mm 5mm;display:flex;flex-direction:column;break-inside:avoid;position:relative;overflow:hidden}'+
+   '.t{display:flex;justify-content:space-between;align-items:center;font-size:8pt;color:#81002b;font-weight:700;letter-spacing:.04em;text-transform:uppercase}.t span{color:#666;font-weight:400;text-transform:none;letter-spacing:0}'+
+   '.od{font-size:8pt;color:#555;margin-top:3mm}.od b{display:block;font-size:12pt;color:#0f2953}'+
+   '.fold{margin:3mm -5mm 0;border-top:1px dashed #19829a;text-align:center;font-size:6.5pt;color:#19829a;line-height:1;padding-top:1mm}'+
+   '.dla{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center}.dla small{font-size:8pt;color:#555}.dla b{font-size:17pt;color:#0a6b3d;margin:1.5mm 0}.dla em{font-style:normal;font-size:8pt;color:#333}'+
+   '.ch{position:absolute;right:5mm;top:9mm;width:8mm;opacity:.9}';
+  var tree='<svg class="ch" viewBox="0 0 40 50"><path d="M20 3l8 12h-4l8 11h-5l9 13H4l9-13H8l8-11h-4z" fill="#0a8a4f"/><rect x="17" y="39" width="6" height="8" fill="#7a4a1f"/><circle cx="20" cy="3" r="3" fill="#e0a800"/><circle cx="15" cy="22" r="1.6" fill="#c2362b"/><circle cx="25" cy="31" r="1.6" fill="#2b66ae"/><circle cx="22" cy="17" r="1.4" fill="#e0a800"/></svg>';
+  var kart=bior.map(function(o){return '<div class="c"><div class="t">🎄 Wigilia klasowa'+(kl?' '+esc(kl):'')+'<span>'+esc(W.data||"")+'</span></div>'+tree+
+    '<div class="od">Karteczka dla:<b>'+esc(nm[o.id])+'</b></div><div class="fold">✂ zegnij tutaj – nie podglądaj! ✂</div>'+
+    '<div class="dla"><small>Kupujesz prezent dla</small><b>'+esc(nm[P[o.id]])+'</b>'+(W.kwota?'<em>Kwota prezentu: do '+esc(W.kwota.replace(/^do\s+/i,""))+'</em>':'')+(W.txt?'<em style="margin-top:1mm;color:#81002b">'+esc(W.txt)+'</em>':'')+'</div></div>'}).join("");
+  var html='<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Wigilia – losowanie</title><style>'+css+'</style></head><body><div class="g">'+kart+'</div></body></html>';
+  var old=$("#wy-prf");if(old)old.remove();
+  var f=document.createElement("iframe");f.id="wy-prf";f.setAttribute("aria-hidden","true");f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";document.body.appendChild(f);
+  var d=f.contentWindow.document;d.open();d.write(html);d.close();
+  setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}},150);
+}
 /* --- panel wychowawcy: zakładki, checklisty, konta --- */
 function wyApi(body){body.login=SEC.l||"";body.haslo=SEC.h;return fetch(S.config.egzaminUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(r){if(!r.ok)throw new Error(r.blad||"Błąd");return r})}
-function wyTabs(){var K=WY.konto||{},t=WY.tab||"analiza",it=[["analiza","📊 Analiza klasy"],["zach","🎓 Zachowanie"],["listy","✅ Checklisty ("+(WY.listy||[]).length+")"],["konta",K.admin?"👥 Konta wychowawców":"👤 Moje konto"]];
+function wyTabs(){var K=WY.konto||{},t=WY.tab||"analiza",it=[["analiza","📊 Analiza klasy"],["zach","🎓 Zachowanie"],["wig","🎁 Wigilia"],["listy","✅ Checklisty ("+(WY.listy||[]).length+")"],["konta",K.admin?"👥 Konta wychowawców":"👤 Moje konto"]];
   return '<div class="tabs wytabs noprint" style="--c:#19829a">'+it.map(function(x){return '<button data-wyt="'+x[0]+'" class="'+(t===x[0]?"on":"")+'">'+x[1]+'</button>'}).join("")+'</div>'}
 function wyRender(){
   WY.charts.forEach(function(c){try{c.destroy()}catch(e){}});WY.charts=[];
   var out=$("#wy-out");if(!out)return;
   out.innerHTML=wyTabs()+'<div id="wy-main"></div>';
   $$("[data-wyt]").forEach(function(b){b.onclick=function(){WY.tab=b.dataset.wyt;wyRender()}});
-  var t=WY.tab||"analiza";if(t==="zach")return wyZach();if(t==="listy")return wyListy();if(t==="konta")return wyKonta();wyAnaliza();
+  var t=WY.tab||"analiza";if(t==="zach")return wyZach();if(t==="wig")return wyWig();if(t==="listy")return wyListy();if(t==="konta")return wyKonta();wyAnaliza();
 }
 function wyUczniowie(){if(!WY.dane)return [];return wyStats(WY.dane).uczniowie.map(function(u){return {nr:u.nr,kto:u.kto}})}
 function wyId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}

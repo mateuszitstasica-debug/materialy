@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3M+xUXQnSkzcHHovLyBhSMHSNRc1fjgYvqgTVxo+wrI=' 'sha256-4IXB+s6DO1HHMQfRHeNTJBqmw0y9EW0zFEQsadkW1xI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://view.officeapps.live.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3M+xUXQnSkzcHHovLyBhSMHSNRc1fjgYvqgTVxo+wrI=' 'sha256-sWzP9Rv+TUayNuHopGqEpKTzjfDolkk9amEj2QDt7UE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://view.officeapps.live.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1633,7 +1633,7 @@ function wigPdf(bior,nm,P,W){
 
 /* --- panel wychowawcy: klasyfikacja (oceny końcowe i zachowanie z zestawienia klasyfikacji) --- */
 var KL_OC=[["celujące","6","#0a8a4f"],["bardzo dobre","5","#2b66ae"],["dobre","4","#19829a"],["dostateczne","3","#b88400"],["dopuszczające","2","#e0662b"],["niedostateczne","1","#c2362b"]];
-function klOc(v){var m=String(v||"").trim().match(/^([1-6])\s*([+-])?$/);if(m)return {g:+m[1],t:"o"};if(/^\s*(nk|nkl|n\/k|n\.k|nieklas|nieklasyf)/i.test(v))return {t:"nk"};if(/^(zw|z)$/i.test(String(v).trim())||/zwoln/i.test(v))return {t:"zw"};return {t:"inne"}}
+function klOc(v){var m=String(v||"").trim().match(/^([1-6])\s*([+-])?$/);if(m)return {g:+m[1],t:"o"};var tv=String(v||"").trim().toLowerCase();if(tv==="n"||tv==="n."||/^(nk|nkl|n\/k|n\.k|nieklas)/.test(tv))return {t:"nk"};if(/^(zw|z)$/i.test(String(v).trim())||/zwoln/i.test(v))return {t:"zw"};return {t:"inne"}}
 function klZachIdx(z){for(var i=0;i<ZACH_OC.length;i++)if(String(z||"").toLowerCase()===ZACH_OC[i][0])return i;return -1}
 function klFmt(v,d){return v==null||isNaN(v)?"—":Number(v).toFixed(d==null?2:d).replace(".",",")}
 var KL_NIEOBOW=/religia|etyka|edukacja zdrowotna|wychowanie do życia|wdż/i;

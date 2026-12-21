@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3M+xUXQnSkzcHHovLyBhSMHSNRc1fjgYvqgTVxo+wrI=' 'sha256-Wmrpck3fzIIOFM6XuqRmzevvFPb7MR/QVHDqPTx9Jkk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://view.officeapps.live.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3M+xUXQnSkzcHHovLyBhSMHSNRc1fjgYvqgTVxo+wrI=' 'sha256-VaJ0trL94sMYAFoEk8NOQ9diyIXCgWiqLmzZZH9ujfM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://view.officeapps.live.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -487,6 +487,10 @@ a:hover .lg-bolt,.brand:hover .lg-bolt{animation-duration:.8s}
 .tile .tart svg{transition:transform .35s cubic-bezier(.2,.7,.2,1)}.tile:hover .tart svg{transform:scale(1.04) translateY(-2px)}
 @media(prefers-reduced-motion:reduce){.hp-arm,.hp-fore,.hp-grip path,.hp-flow,.hp-shield,.hp-scan,.hp-node,.topic,.lg-bolt,.rv-in{animation:none!important}.hp-pk{display:none}.rv{opacity:1}}
 
+/* sesje egzaminów */
+.sespanel{margin:0 0 16px}.seslist{display:flex;flex-direction:column;gap:8px}.sesrow{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fafbfc}.sesrow.on{border-color:#9fd3bb;background:#eef8f2}
+.sesrow .note{display:block;margin:2px 0 0}.seskod{font-family:var(--mono);font-size:22px;letter-spacing:.14em;color:#0f2953}
+@media(max-width:700px){.sesrow{grid-template-columns:1fr}}
 /* klasyfikacja */
 .klchk{border-radius:10px;padding:10px 14px;margin:12px 0 4px;border:1px solid}.klchk.ok{background:#eef8f2;border-color:#a8d9bf}.klchk.ok h3{color:#0a6b3d;margin:0 0 2px}.klchk.bad{background:#fdf2f0;border-color:#efb7ae}.klchk.bad h3{color:#a3301f;margin:0 0 8px}
 .klchk .note{margin:6px 0 0}.klchkg{display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:13px}.klchkg ul{margin:4px 0 0;padding-left:18px}.klchkg li{margin:2px 0}
@@ -1190,18 +1194,23 @@ function egzStart(e){
    '<div class="estart" style="'+cvar(k)+'"><div class="panel"><span class="pill">'+esc(k?k.nazwa:"")+(e.klasa?' · klasa '+esc(e.klasa):'')+'</span><h1>'+esc(e.nazwa)+'</h1><p class="note">'+esc(e.opis||"")+'</p>'+
    '<div class="erules"><div><b>'+esc(e.liczba)+'</b>pytań</div><div><b>'+esc(e.czas)+'</b>minut</div><div><b>1</b>poprawna odpowiedź</div><div><b>50%</b>próg zaliczenia</div></div>'+
    '<ul class="elist-rules"><li>Pytania są losowane z bazy — każdy uczeń dostaje inny zestaw.</li><li>Możesz wracać do pytań i zmieniać odpowiedzi do momentu wysłania.</li><li>Po upływie czasu test wyśle się automatycznie.</li><li>Nie odświeżaj karty i nie zamykaj przeglądarki w trakcie testu.</li></ul>'+
-   (ready?'<div class="form eform"><div class="row2"><div class="field"><label>Imię</label><input type="text" id="e-im" autocomplete="off" maxlength="40" value=""></div><div class="field"><label>Nazwisko</label><input type="text" id="e-na" autocomplete="off" maxlength="60" value=""></div></div><div class="field"><label>Klasa (np. 3TM)</label><input type="text" id="e-kl" autocomplete="off" maxlength="12" value=""></div>'+
+   (ready?'<div class="form eform"><div class="row2"><div class="field"><label>Imię</label><input type="text" id="e-im" autocomplete="off" maxlength="40" value=""></div><div class="field"><label>Nazwisko</label><input type="text" id="e-na" autocomplete="off" maxlength="60" value=""></div></div><div class="row2"><div class="field"><label>Klasa (np. 3TM)</label><input type="text" id="e-kl" autocomplete="off" maxlength="12" value=""></div><div class="field"><label>Kod egzaminu (od nauczyciela)</label><input type="text" id="e-kod" autocomplete="off" maxlength="8" placeholder="np. K7P2QX" style="text-transform:uppercase;letter-spacing:.12em"></div></div>'+
+   '<p class="note" style="margin:-4px 0 12px">Na egzaminie wpisz kod podany przez nauczyciela – tylko wtedy wynik trafi do nauczyciela. Bez kodu rozwiązujesz test w trybie ćwiczeń.</p>'+
    '<div class="toolbar" style="margin:0"><button class="btn" id="e-go">Rozpocznij test →</button><span class="status" id="e-st"></span></div></div>':'<div class="banner" style="display:block">Moduł egzaminów nie jest jeszcze połączony z arkuszem wyników. Test będzie dostępny wkrótce.</div>')+
    '</div></div>';
   var go=$("#e-go"); if(!go) return;
   go.onclick=function(){
-    var im=$("#e-im").value.trim(),na=$("#e-na").value.trim(),kl=$("#e-kl").value.trim();
+    var im=$("#e-im").value.trim(),na=$("#e-na").value.trim(),kl=$("#e-kl").value.trim(),kod=$("#e-kod").value.trim().toUpperCase();
     if(im.length<2||na.length<2) return setStatus($("#e-st"),"Wpisz imię i nazwisko.",false);
     go.disabled=true;setStatus($("#e-st"),"Losuję pytania…");
-    egzBank(e.id).then(function(b){
-      var gs={},pool=shuffle(b.pytania).filter(function(q){var g=q.g||q.id;if(gs[g])return false;gs[g]=1;return true});var qs=pool.slice(0,Math.min(b.liczba||40,pool.length)).map(function(q){
+    var R;
+    fetch(S.config.egzaminUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({akcja:"start",egzamin:e.id,imie:im,nazwisko:na,klasa:kl,kod:kod})}).then(function(r){return r.json()}).then(function(r){
+      if(!r||!r.ok)throw new Error(r&&r.blad||"Nie udało się rozpocząć testu.");
+      if(!r.token)throw new Error("Skrypt Google jest w starej wersji – nauczyciel musi wdrożyć wersję 14.");
+      R=r;return egzBank(e.id)}).then(function(b){
+      var m={};b.pytania.forEach(function(q){m[q.id]=q});var qs=R.ids.filter(function(id){return m[id]}).map(function(id){var q=m[id];
         var ord=shuffle(q.o.map(function(_,i){return i}));return {id:q.id,q:q.q,parts:q.parts||null,o:ord.map(function(i){return q.o[i]}),map:ord,w:-1}});
-      var st={imie:im,nazwisko:na,klasa:kl,start:Date.now(),koniec:Date.now()+(+e.czas||60)*60000,pytania:qs,cur:0};
+      var st={imie:im,nazwisko:na,klasa:kl,start:Date.now(),koniec:Date.now()+(+R.czas||+e.czas||60)*60000,pytania:qs,cur:0,tok:R.token,sesja:!!R.sesja};
       egzSave(e.id,st);egzRun(e,st);window.scrollTo(0,0);
     }).catch(function(err){go.disabled=false;setStatus($("#e-st"),err.message||"Błąd pobierania pytań.",false)});
   };
@@ -1240,9 +1249,10 @@ function egzRun(e,st){
 }
 function egzSend(e,st,auto){
   clearInterval(ui.timer);
+  if(!st.tok){ui.lock=false;egzClear(e.id);app().innerHTML='<div class="panel" style="max-width:640px;margin:0 auto;text-align:center"><h2>Test trzeba rozpocząć od nowa</h2><p class="note">Strona egzaminów została zaktualizowana. Rozpocznij test jeszcze raz.</p><a class="btn" href="#e-'+esc(e.id)+'" id="e-re">Rozpocznij od nowa</a></div>';$("#e-re").onclick=function(ev){ev.preventDefault();egzStart(e)};return}
   st.wyslano=Date.now();egzSave(e.id,st);
   app().innerHTML='<div class="empty">'+(auto?"Czas minął. ":"")+'Wysyłanie odpowiedzi…</div>';
-  var body={egzamin:e.id,imie:st.imie,nazwisko:st.nazwisko,klasa:st.klasa,start:st.start,koniec:Math.min(Date.now(),st.koniec),odp:st.pytania.map(function(q){return {id:q.id,w:q.w>=0?q.map[q.w]:-1}})};
+  var body={egzamin:e.id,token:st.tok,odp:st.pytania.map(function(q){return {id:q.id,w:q.w>=0?q.map[q.w]:-1}})};
   fetch(S.config.egzaminUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)})
    .then(function(r){return r.json()}).then(function(r){
      if(!r||!r.ok) throw new Error(r&&r.blad||"Serwer nie przyjął odpowiedzi.");
@@ -1255,9 +1265,16 @@ function egzSend(e,st,auto){
 }
 function egzResult(e,st){
   var r=st.wynik,k=kier(e.kierunek),zal=r.procent>=50;
-  app().innerHTML=crumb([["Egzaminy","egzaminy"],[e.nazwa]])+'<div class="eres panel" style="'+cvar(k)+'"><div class="eresc '+(zal?"ok":"no")+'"><b>'+esc(r.procent)+'%</b><span>'+esc(r.punkty)+' / '+esc(r.max)+' pkt</span></div><div><h2>'+(zal?"Test zaliczony":"Test niezaliczony")+'</h2><p>Ocena: <b>'+esc(r.ocena)+'</b></p><p class="note">'+esc(st.imie+" "+st.nazwisko)+(st.klasa?" · "+esc(st.klasa):"")+' · odpowiedzi zostały wysłane do nauczyciela.</p>'+
+  app().innerHTML=crumb([["Egzaminy","egzaminy"],[e.nazwa]])+'<div class="eres panel" style="'+cvar(k)+'"><div class="eresc '+(zal?"ok":"no")+'"><b>'+esc(r.procent)+'%</b><span>'+esc(r.punkty)+' / '+esc(r.max)+' pkt</span></div><div><h2>'+(zal?"Test zaliczony":"Test niezaliczony")+'</h2><p>Ocena: <b>'+esc(r.ocena)+'</b></p><p class="note">'+esc(st.imie+" "+st.nazwisko)+(st.klasa?" · "+esc(st.klasa):"")+(r.cwiczenia?' · <b>tryb ćwiczeń</b> – wynik nie został zapisany u nauczyciela.':' · odpowiedzi zostały wysłane do nauczyciela.')+'</p>'+
    '<div class="toolbar" style="margin:14px 0 0"><a class="btn ghost" href="#egzaminy">← Lista egzaminów</a><button class="btn ghost" id="e-again">Rozwiąż ponownie</button></div></div></div>';
-  if(r.przeglad&&r.przeglad.length){
+  if(r.ukryte){
+    app().insertAdjacentHTML("beforeend",'<div class="panel erev" style="text-align:center"><h2>Poprawne odpowiedzi</h2><p class="note">Nauczyciel udostępni poprawne odpowiedzi i wyjaśnienia po zakończeniu egzaminu.</p><button class="btn ghost" id="e-chk">Sprawdź, czy są już dostępne</button> <span class="status" id="e-chst"></span></div>');
+    $("#e-chk").onclick=function(){var b=this;b.disabled=true;setStatus($("#e-chst"),"Sprawdzam…");
+      fetch(S.config.egzaminUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({akcja:"przeglad",token:st.tok})}).then(function(x){return x.json()}).then(function(x){
+        b.disabled=false;if(!x.ok)throw new Error(x.blad||"Błąd");if(x.ukryte||!x.przeglad)return setStatus($("#e-chst"),"Jeszcze nie – spróbuj później.",false);
+        var c={};x.przeglad.forEach(function(q){c[q.id]=q});(r.przeglad||[]).forEach(function(q){if(c[q.id]){q.c=c[q.id].c;q.k=c[q.id].k}});r.ukryte=false;egzSave(e.id,st);egzResult(e,st)}).catch(function(err){b.disabled=false;setStatus($("#e-chst"),err.message||"Błąd",false)})};
+  }
+  else if(r.przeglad&&r.przeglad.length){
     var pm={};r.przeglad.forEach(function(x){pm[x.id]=x});
     var bezK=!r.przeglad.some(function(x){return x.k});
     var html='<div class="erev"><h2>Twój egzamin — odpowiedzi</h2><p class="note">Na zielono poprawna odpowiedź. Twoja odpowiedź jest oznaczona.'+(bezK?' Ten test został oddany przed dodaniem wyjaśnień — kliknij „Rozwiąż ponownie”, aby po oddaniu zobaczyć wyjaśnienia odpowiedzi.':'')+'</p>'+st.pytania.map(function(q,i){
@@ -1296,8 +1313,8 @@ function egzWyj(e){
 function wynikiView(){
   hero(false);
   secClear();var has="";
-  app().innerHTML=crumb([["Wyniki egzaminów"]])+'<h1 style="margin:0 0 6px">Wyniki egzaminów</h1><p class="note" style="margin:0 0 16px">Ostatnie 40 prac zapisanych w arkuszu Google. Strona tylko dla nauczyciela.</p>'+
-   (S.config.egzaminUrl?'<div class="toolbar wtool"><input type="password" id="w-h" placeholder="Hasło do wyników" autocomplete="off" value="" style="max-width:260px"><button class="btn" id="w-go">Pokaż wyniki</button><select id="w-f" style="max-width:320px"><option value="">Wszystkie egzaminy</option></select><button class="btn danger-ghost" id="w-all" style="display:none">Usuń wszystkie</button><span class="status" id="w-st"></span></div><div id="w-old"></div><div id="w-out"></div>':'<div class="empty">Moduł egzaminów nie jest jeszcze połączony z arkuszem.</div>');
+  app().innerHTML=crumb([["Wyniki egzaminów"]])+'<h1 style="margin:0 0 6px">Wyniki egzaminów</h1><p class="note" style="margin:0 0 16px">Prace oddane w sesjach egzaminów (ostatnie 300). Aby uczniowie mogli pisać egzamin z zapisem wyniku, otwórz sesję i podaj im kod. Strona tylko dla nauczyciela.</p>'+
+   (S.config.egzaminUrl?'<div class="toolbar wtool"><input type="password" id="w-h" placeholder="Hasło do wyników" autocomplete="off" value="" style="max-width:260px"><button class="btn" id="w-go">Pokaż wyniki</button><select id="w-f" style="max-width:320px"><option value="">Wszystkie egzaminy</option></select><button class="btn danger-ghost" id="w-all" style="display:none">Usuń wszystkie</button><span class="status" id="w-st"></span></div><div id="w-ses"></div><div id="w-old"></div><div id="w-out"></div>':'<div class="empty">Moduł egzaminów nie jest jeszcze połączony z arkuszem.</div>');
   var go=$("#w-go");if(!go)return;
   var data=[];
   function render(){
@@ -1314,7 +1331,7 @@ function wynikiView(){
         render();
       }).catch(function(err){setStatus($("#w-st"),/egzamin|imienia/i.test(err.message||"")?"Skrypt Google jest w starej wersji — zaktualizuj go, żeby usuwać wszystkie prace naraz.":(err.message||"Błąd"),false);render()});
     };
-    $("#w-out").innerHTML=l.length?'<div class="wtab">'+l.map(function(p,i){var d=new Date(p.data);return '<details class="wrow"><summary><span class="mono">'+(isNaN(d)?esc(p.data):d.toLocaleString("pl-PL",{dateStyle:"short",timeStyle:"short"}))+'</span><b>'+esc(p.uczen)+'</b><span>'+esc(p.klasa)+'</span><span class="wex">'+esc(p.egzamin)+'</span><span class="wsc '+(p.procent>=50?"ok":"no")+'">'+esc(p.punkty)+'/'+esc(p.max)+' · '+esc(p.procent)+'%</span><span>'+esc(p.ocena)+'</span></summary>'+
+    $("#w-out").innerHTML=l.length?'<div class="wtab">'+l.map(function(p,i){var d=new Date(p.data);return '<details class="wrow"><summary><span class="mono">'+(isNaN(d)?esc(p.data):d.toLocaleString("pl-PL",{dateStyle:"short",timeStyle:"short"}))+'</span><b>'+esc(p.uczen)+'</b><span>'+esc(p.klasa)+'</span><span class="wex">'+esc(p.egzamin)+(p.sesja?' <span class="mono" style="opacity:.7">'+esc(p.sesja)+'</span>':'')+'</span><span class="wsc '+(p.procent>=50?"ok":"no")+'">'+esc(p.punkty)+'/'+esc(p.max)+' · '+esc(p.procent)+'%</span><span>'+esc(p.ocena)+'</span></summary>'+
       '<ol class="wans">'+p.odpowiedzi.map(function(a){
         var op=a.opcje&&a.opcje.length?a.opcje:null;
         return '<li class="'+(a.ok?"ok":"no")+'"><div class="wq">'+esc(a.pytanie)+' <span class="wmark">'+(a.ok?'✓':'✗')+'</span></div>'+
@@ -1339,7 +1356,7 @@ function wynikiView(){
     apiRead("wyniki",{haslo:h}).then(function(r){
       if(!r.ok) throw new Error(r.blad||"Błąd");
       secSet(h,function(){if(location.hash==="#wyniki")route()});$("#w-h").placeholder="Hasło przyjęte – odświeżenie wymaga ponownego wpisania";
-      data=r.prace||[];setStatus($("#w-st"),data.length+" prac",true);
+      data=r.prace||[];setStatus($("#w-st"),data.length+" prac",true);sesRender(r.sesje||[]);
       var stary=data.some(function(p){return p.odpowiedzi&&p.odpowiedzi.length&&!("opcje" in p.odpowiedzi[0])});
       $("#w-old").innerHTML=stary?'<div class="banner" style="display:block;margin-bottom:14px"><b>Skrypt Google działa jeszcze w starej wersji</b>, dlatego usuwanie prac i podgląd wszystkich odpowiedzi nie działają. W arkuszu wejdź w Rozszerzenia → Apps Script, wklej nowy kod (plik Kod_egzaminy.gs), wpisz swoje hasło w linii HASLO, zapisz, a potem Wdróż → Zarządzaj wdrożeniami → ołówek → Wersja: <b>Nowa wersja</b> → Wdróż.</div>':'';
       fillF();
@@ -1347,6 +1364,21 @@ function wynikiView(){
     }).catch(function(err){setStatus($("#w-st"),err.message||"Nie udało się pobrać wyników.",false)});
   };
   $("#w-h").onkeydown=function(e){if(e.key==="Enter")go.click()};
+  function sesApi(b){b.akcja="sesja";b.haslo=SEC.h;return fetch(S.config.egzaminUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(r){if(!r.ok)throw new Error(r.blad||"Błąd");return r})}
+  function sesRender(L){
+    var box=$("#w-ses");if(!box)return;
+    egzLista().then(function(EX){
+      var fmt=function(t){return new Date(t).toLocaleString("pl-PL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})};
+      box.innerHTML='<div class="panel sespanel"><h2 style="margin:0 0 8px">Sesje egzaminów</h2><div class="toolbar" style="margin:0 0 10px;flex-wrap:wrap"><select id="s-e" style="max-width:320px">'+EX.map(function(x){return '<option value="'+esc(x.id)+'" data-cz="'+esc(x.czas||60)+'">'+esc(x.nazwa)+'</option>'}).join("")+'</select>'+
+        '<label class="note" style="display:flex;align-items:center;gap:6px">czas na wejście [min] <input type="number" id="s-min" min="10" max="600" style="width:80px"></label><label class="note" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="s-pok"> pokaż uczniom poprawne odpowiedzi od razu</label><button class="btn" id="s-go">Otwórz sesję</button><span class="status" id="s-st"></span></div>'+
+        (L.length?'<div class="seslist">'+L.map(function(x){return '<div class="sesrow'+(x.aktywna?' on':'')+'"><b class="seskod">'+esc(x.kod)+'</b><div><b>'+esc(x.nazwa)+'</b><span class="note">'+(x.aktywna?'otwarta do '+fmt(x["do"]):'zamknięta '+fmt(x["do"]))+' · oddane prace: '+x.oddane+' · odpowiedzi '+(x.pok?'<b>widoczne</b> dla uczniów':'ukryte')+'</span></div>'+
+          '<div class="toolbar" style="margin:0">'+(x.aktywna?'<button class="btn ghost sm" data-sz="'+esc(x.kod)+'">Zakończ</button>':'')+'<button class="btn ghost sm" data-sp="'+esc(x.kod)+'" data-v="'+(x.pok?0:1)+'">'+(x.pok?'Ukryj odpowiedzi':'Udostępnij odpowiedzi')+'</button></div></div>'}).join("")+'</div>':'<p class="note" style="margin:0">Brak sesji. Bez otwartej sesji uczniowie mogą rozwiązywać testy tylko w trybie ćwiczeń (bez zapisu wyników).</p>')+'</div>';
+      var se=$("#s-e"),sm=$("#s-min"),setMin=function(){var o=se.options[se.selectedIndex];sm.value=(+(o&&o.dataset.cz)||60)+15};se.onchange=setMin;setMin();
+      $("#s-go").onclick=function(){var b=this;b.disabled=true;setStatus($("#s-st"),"Otwieram…");sesApi({co:"otworz",egzamin:se.value,min:+sm.value,pok:$("#s-pok").checked}).then(function(r){sesRender(r.sesje);setTimeout(function(){setStatus($("#s-st"),"Kod dla uczniów: "+r.kod,true)},50)}).catch(function(err){b.disabled=false;setStatus($("#s-st"),err.message,false)})};
+      $$("[data-sz]").forEach(function(b){b.onclick=function(){b.disabled=true;sesApi({co:"zamknij",kod:b.dataset.sz}).then(function(r){sesRender(r.sesje)}).catch(function(err){b.disabled=false;setStatus($("#s-st"),err.message,false)})}});
+      $$("[data-sp]").forEach(function(b){b.onclick=function(){b.disabled=true;sesApi({co:"pokaz",kod:b.dataset.sp,pok:b.dataset.v==="1"}).then(function(r){sesRender(r.sesje)}).catch(function(err){b.disabled=false;setStatus($("#s-st"),err.message,false)})}});
+    });
+  }
 }
 var ICON_PR='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M30 8a8 8 0 0 0-9 11L8 32a4 4 0 1 0 6 6l13-13a8 8 0 0 0 11-9l-5 5-5-1-1-5z"/><path d="M33 30l7 7M30 33l7 7"/></svg>';
 var ICON_EGZ='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="6" width="28" height="36" rx="3"/><path d="M18 6V3h12v3M16 18l3 3 6-6M16 30l3 3 6-6M29 19h4M29 31h4"/></svg>';
@@ -1949,7 +1981,7 @@ function symView(id){
   if(!x){app().innerHTML=crumb([["Symulacje","symulacje"]])+'<div class="empty">Nie znaleziono symulacji.</div>';return}
   var src=symSrc(x);
   app().innerHTML=crumb([["Symulacje","symulacje"],[x.nazwa]])+'<div class="subhead" style="--c:'+x.kolor+';margin-bottom:12px"><div class="ico">'+(x.ico||ICON_SYM)+'</div><div class="grow"><h1>'+esc(x.nazwa)+'</h1><p>'+esc(x.opis)+'</p></div><button class="btn ghost" id="sim-fs" type="button">⛶ Pełny ekran</button><a class="btn ghost" href="'+src+'" target="_blank" rel="noopener">Otwórz w nowym oknie ↗</a></div>'+
-   '<iframe id="sim-frame" class="simframe" src="'+src+'" title="'+esc(x.nazwa)+'" loading="eager"></iframe>';
+   '<iframe id="sim-frame" class="simframe" src="'+src+'" title="'+esc(x.nazwa)+'" loading="eager" sandbox="allow-scripts allow-same-origin allow-downloads allow-popups allow-modals allow-forms" referrerpolicy="no-referrer"></iframe>';
   /* ramka rozciągnięta na całą wysokość symulatora; wysokość tylko rośnie (zmniejsza się dopiero po zmianie szerokości okna), więc zmiany wykresów nie powodują skakania strony */
   var f=$("#sim-frame"),hMax=0,wOst=0,raf=0;
   var fit=function(){raf=0;if(!f.isConnected){window.removeEventListener("resize",zm);return}
@@ -2155,9 +2187,11 @@ function kalIcs(){
 var KAL_ICO='<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2"/></svg>';
 
 /* hasło trzymane tylko w pamięci strony: nie zapisuje się w przeglądarce i znika po wyjściu z widoku */
-var SEC={h:"",l:"",t:0};
-function secClear(){SEC.h="";SEC.l="";clearTimeout(SEC.t);try{localStorage.removeItem("pz-haslo")}catch(e){}}
-function secSet(h,onLock){SEC.h=h;clearTimeout(SEC.t);SEC.t=setTimeout(function(){SEC.h="";if(onLock)onLock()},20*60*1000)}
+var SEC={h:"",l:"",t:0,tk:""};
+/* po zalogowaniu skrypt Google zwraca token sesji – podmieniamy nim hasło, żeby hasło nie krążyło w każdym żądaniu */
+(function(){var of=window.fetch;if(!of)return;window.fetch=function(u){var p=of.apply(this,arguments);try{var E=S&&S.config&&S.config.egzaminUrl;if(E&&String(u).indexOf(E)===0)p.then(function(r){r.clone().json().then(function(j){if(j&&j.tok){SEC.tk=j.tok;if(SEC.h)SEC.h=j.tok}}).catch(function(){})}).catch(function(){})}catch(e){}return p}})();
+function secClear(){SEC.h="";SEC.l="";SEC.tk="";clearTimeout(SEC.t);try{localStorage.removeItem("pz-haslo")}catch(e){}}
+function secSet(h,onLock){SEC.h=SEC.tk||h;clearTimeout(SEC.t);SEC.t=setTimeout(function(){SEC.h="";if(onLock)onLock()},20*60*1000)}
 function secBar(id,txt){return '<div class="secbar noprint" id="'+id+'"><span>🔓 '+txt+' · hasło nie jest zapamiętywane, panel zablokuje się sam po 20 min</span><button class="btn ghost sm" type="button">Zablokuj</button></div>'}
 
 var WY_PLIKI=[
@@ -2373,13 +2407,13 @@ function kontaktView(){
    '<div class="field"><label>Twój e-mail (do odpowiedzi)</label><input type="text" id="k-em" maxlength="120" placeholder="np. jan.kowalski@zspm.edu.pl" inputmode="email"></div>'+
    '<div class="field"><label>Temat</label><input type="text" id="k-te" maxlength="120" placeholder="np. Pytanie o sprawdzian"></div>'+
    '<div class="field"><label>Wiadomość *</label><textarea id="k-tr" maxlength="4000" rows="7" placeholder="Treść wiadomości…"></textarea><div class="hint"><span id="k-n">0</span> / 4000 znaków</div></div>'+
-   '<div class="hp" aria-hidden="true"><label>Strona www</label><input type="text" id="k-www" tabindex="-1" autocomplete="off"></div>'+
+   '<div class="hp" aria-hidden="true"><label>Strona www</label><input type="text" id="k-www" tabindex="-1" autocomplete="off"></div>'+(window.__kT=Date.now(),"")+
    '<div class="toolbar" style="margin:0"><button class="btn" id="k-go">Wyślij wiadomość</button><span class="status" id="k-st"></span></div></div>':'<div class="empty">Formularz kontaktowy będzie dostępny wkrótce.</div>')+
    '</div></div>';
   var go=$("#k-go");if(!go)return;
   $("#k-tr").oninput=function(){$("#k-n").textContent=this.value.length};
   go.onclick=function(){
-    var d={akcja:"wiadomosc",kto:$("#k-kto").value.trim(),klasa:$("#k-kl").value.trim(),email:$("#k-em").value.trim(),temat:$("#k-te").value.trim(),tresc:$("#k-tr").value.trim(),www:$("#k-www").value};
+    var d={akcja:"wiadomosc",ms:Date.now()-(window.__kT||0),kto:$("#k-kto").value.trim(),klasa:$("#k-kl").value.trim(),email:$("#k-em").value.trim(),temat:$("#k-te").value.trim(),tresc:$("#k-tr").value.trim(),www:$("#k-www").value};
     if(d.kto.length<3) return setStatus($("#k-st"),"Wpisz imię i nazwisko.",false);
     if(d.tresc.length<5) return setStatus($("#k-st"),"Wpisz treść wiadomości.",false);
     if(d.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return setStatus($("#k-st"),"Sprawdź adres e-mail.",false);
@@ -2551,7 +2585,7 @@ function fileView(m,p,k,cr,adm){
     pdfJsView();
   }).catch(function(){pdfJsView()});
   function pdfJsView(){
-  loadPdfJs().then(function(lib){return lib.getDocument(url).promise}).then(async function(doc){
+  loadPdfJs().then(function(lib){return lib.getDocument({url:url,isEvalSupported:false}).promise}).then(async function(doc){
     if(ui.pdfToken!==token) return;
     fv.innerHTML='<p class="note" style="margin:0 0 8px">'+doc.numPages+' '+odm(doc.numPages,"strona","strony","stron")+'</p>';
     var w=Math.min(fv.clientWidth||900,900),dpr=Math.min(window.devicePixelRatio||1,2);

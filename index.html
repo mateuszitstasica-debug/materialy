@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3M+xUXQnSkzcHHovLyBhSMHSNRc1fjgYvqgTVxo+wrI=' 'sha256-KIppgSzyv5o7RlUkqR994hMV6I/c9WvHaX36PS1xuTM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://view.officeapps.live.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3M+xUXQnSkzcHHovLyBhSMHSNRc1fjgYvqgTVxo+wrI=' 'sha256-5XSLQg8doisFsrbf8NTrNKFBLRc/in8d6TMgDlTcHpQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://view.officeapps.live.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1724,12 +1724,12 @@ function klDocx(A,F){
   var cfb=C.read(u8,{type:"array"}),ix=cfb.FullPaths.findIndex(function(p){return /\/word\/document\.xml$/.test(p)}),e=cfb.FileIndex[ix];
   var x=new TextDecoder().decode(e.content),L=A.L,N=L.length;
   var krotko=function(u){return u.kto.split(/\s+/).slice(0,2).join(" ")};
-  var ndl=function(f){return L.filter(f).map(function(u){return u.kto+(u.nd.length?" ("+u.nd.join(", ")+")":"")})};
+  var ndl=function(f){return L.filter(f).map(function(u){return [{b:1,t:krotko(u)},{t:u.nd.length?" ("+u.nd.join(", ")+")":""}]})};
   var gz=0,nb=0;L.forEach(function(u){gz+=(u.us||0)+(u.nb||0);nb+=(u.nb||0)});
   var V={KLASA:F.klasa,WYCH:F.wych,N:N,DZ:F.dz,CH:F.ch,UB:F.ub,PB:F.pb,UBD:F.ubd,PBD:F.pbd,UBC:F.ubc,PBC:F.pbc,DATA:F.data,
     KL:N-A.nk,ND0:A.nd[0],NK:A.nk,ND1:A.nd[1],ND2:A.nd[2],ND3:A.nd[3],GODZ:gz,NB:nb,FREK:A.frK!=null?klFmt(A.frK,2)+"%":""};
   ZACH_OC.forEach(function(o,k){V["Z"+k]=A.zc[k]});
-  var Ls={LKL:[],LND0:[],LNK:L.filter(function(u){return u.nk.length}).map(function(u){return u.kto+" ("+u.nk.join(", ")+")"}),
+  var Ls={LKL:[],LND0:[],LNK:L.filter(function(u){return u.nk.length}).map(function(u){return [{b:1,t:krotko(u)},{t:" ("+u.nk.join(", ")+")"}]}),
     LND1:ndl(function(u){return u.nd.length===1}),LND2:ndl(function(u){return u.nd.length===2}),LND3:ndl(function(u){return u.nd.length>=3}),
     LZ0:[],LZ1:[],LZ2:[],LZ3:[],LZ4:[],LZ5:[]};
   ZACH_OC.forEach(function(o,k){Ls["LZ"+k]=L.filter(function(u){return u.zi===k}).map(krotko)});
@@ -1740,7 +1740,14 @@ function klDocx(A,F){
     if(/<w:jc [^>]*\/>/.test(par))par=par.replace(/<w:jc [^>]*\/>/,jc);
     else if(par.indexOf("<w:pPr>")>=0)par=par.indexOf("<w:rPr>")>par.indexOf("<w:pPr>")&&par.indexOf("<w:rPr>")<par.indexOf("</w:pPr>")?par.replace(/(<w:pPr>[\s\S]*?)(<w:rPr>)/,"$1"+jc+"$2"):par.replace("</w:pPr>",jc+"</w:pPr>");
     else par=par.replace(/^(<w:p(?: [^>]*)?>)/,"$1<w:pPr>"+jc+"</w:pPr>");
-    x=x.slice(0,a)+par.replace(m,klXml(Ls[k].join(", ")))+x.slice(b)});
+    var it=Ls[k];
+    if(it.length&&Array.isArray(it[0])){   /* pogrubione nazwiska: osobne fragmenty tekstu (runy) w akapicie */
+      var ra=par.lastIndexOf("<w:r>",par.indexOf(m))>=0?par.lastIndexOf("<w:r>",par.indexOf(m)):par.lastIndexOf("<w:r ",par.indexOf(m)),rb=par.indexOf("</w:r>",par.indexOf(m))+6,run=par.slice(ra,rb);
+      var seg=[];it.forEach(function(x,i){x.forEach(function(sg){seg.push(sg)});if(i<it.length-1)seg.push({t:", "})});
+      var runs=seg.filter(function(sg){return sg.t}).map(function(sg){var r=run.replace(m,klXml(sg.t)).replace(/<w:t(?: [^>]*)?>/,'<w:t xml:space="preserve">');
+        if(sg.b)r=r.indexOf("<w:rPr>")>=0?r.replace("<w:rPr>","<w:rPr><w:b/><w:bCs/>"):r.replace(/^(<w:r(?: [^>]*)?>)/,"$1<w:rPr><w:b/><w:bCs/></w:rPr>");return r}).join("");
+      par=par.slice(0,ra)+runs+par.slice(rb);x=x.slice(0,a)+par+x.slice(b);return}
+    x=x.slice(0,a)+par.replace(m,klXml(it.join(", ")))+x.slice(b)});
   Object.keys(V).forEach(function(k){x=x.split("§"+k+"§").join(klXml(V[k]==null?"":V[k]))});
   e.content=new TextEncoder().encode(x);e.size=e.content.length;
   var out=C.write(cfb,{fileType:"zip",type:"array"}),blob=new Blob([out],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});

@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3M+xUXQnSkzcHHovLyBhSMHSNRc1fjgYvqgTVxo+wrI=' 'sha256-5XSLQg8doisFsrbf8NTrNKFBLRc/in8d6TMgDlTcHpQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://view.officeapps.live.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3M+xUXQnSkzcHHovLyBhSMHSNRc1fjgYvqgTVxo+wrI=' 'sha256-4IXB+s6DO1HHMQfRHeNTJBqmw0y9EW0zFEQsadkW1xI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://view.officeapps.live.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1633,7 +1633,7 @@ function wigPdf(bior,nm,P,W){
 
 /* --- panel wychowawcy: klasyfikacja (oceny końcowe i zachowanie z zestawienia klasyfikacji) --- */
 var KL_OC=[["celujące","6","#0a8a4f"],["bardzo dobre","5","#2b66ae"],["dobre","4","#19829a"],["dostateczne","3","#b88400"],["dopuszczające","2","#e0662b"],["niedostateczne","1","#c2362b"]];
-function klOc(v){var m=String(v||"").trim().match(/^([1-6])\s*([+-])?$/);if(m)return {g:+m[1],t:"o"};if(/^(nk|nkl|nieklas)/i.test(v))return {t:"nk"};if(/^(zw|z)$/i.test(String(v).trim())||/zwoln/i.test(v))return {t:"zw"};return {t:"inne"}}
+function klOc(v){var m=String(v||"").trim().match(/^([1-6])\s*([+-])?$/);if(m)return {g:+m[1],t:"o"};if(/^\s*(nk|nkl|n\/k|n\.k|nieklas|nieklasyf)/i.test(v))return {t:"nk"};if(/^(zw|z)$/i.test(String(v).trim())||/zwoln/i.test(v))return {t:"zw"};return {t:"inne"}}
 function klZachIdx(z){for(var i=0;i<ZACH_OC.length;i++)if(String(z||"").toLowerCase()===ZACH_OC[i][0])return i;return -1}
 function klFmt(v,d){return v==null||isNaN(v)?"—":Number(v).toFixed(d==null?2:d).replace(".",",")}
 var KL_NIEOBOW=/religia|etyka|edukacja zdrowotna|wychowanie do życia|wdż/i;
@@ -1653,7 +1653,9 @@ function klDane(D){
   var bins=[["poniżej 3,00",function(v){return v<3}],["3,00 – 3,49",function(v){return v>=3&&v<3.5}],["3,50 – 4,00",function(v){return v>=3.5&&v<=4}],["4,01 – 4,74",function(v){return v>4&&v<4.75}],["4,75 i więcej",function(v){return v>=4.75}]].map(function(b){return [b[0],sr.filter(function(u){return b[1](Math.round(u.sr*100)/100)}).length]});
   var mx=sr.length?Math.max.apply(null,sr.map(function(u){return u.sr})):null,mn=sr.length?Math.min.apply(null,sr.map(function(u){return u.sr})):null;
   var zc=ZACH_OC.map(function(o,i){return L.filter(function(u){return u.zi===i}).length});
-  var nd0=L.filter(function(u){return !u.nd.length}).length,nd1=L.filter(function(u){return u.nd.length===1}).length,nd2=L.filter(function(u){return u.nd.length===2}).length,nd3=L.filter(function(u){return u.nd.length>=3}).length;
+  /* wiersze „bez ndst / z 1 / z 2 / z 3 i więcej” liczą tylko klasyfikowanych – nieklasyfikowani są w osobnym wierszu, więc suma = stan klasy */
+  var KLS=L.filter(function(u){return !u.nk.length});
+  var nd0=KLS.filter(function(u){return !u.nd.length}).length,nd1=KLS.filter(function(u){return u.nd.length===1}).length,nd2=KLS.filter(function(u){return u.nd.length===2}).length,nd3=KLS.filter(function(u){return u.nd.length>=3}).length;
   var brP=P.map(function(nm,j){return {n:nm,u:wym[j]?L.filter(function(u){return u.brak.indexOf(nm)>=0}):[]}}).filter(function(x){return x.u.length});
   return {K:K,L:L,pr:pr,wym:wym,brP:brP,brU:L.filter(function(u){return u.brak.length}),nieob:P.filter(function(nm,j){return !wym[j]}),srK:srK,frK:frK,bins:bins,mx:mx,mn:mn,zc:zc,nd:[nd0,nd1,nd2,nd3],nk:L.filter(function(u){return u.nk.length}).length,wyr:L.filter(function(u){return u.wyr}),
     best:L.filter(function(u){return u.sr!=null&&u.sr===mx}),worst:L.filter(function(u){return u.sr!=null&&u.sr===mn})};
@@ -1729,8 +1731,8 @@ function klDocx(A,F){
   var V={KLASA:F.klasa,WYCH:F.wych,N:N,DZ:F.dz,CH:F.ch,UB:F.ub,PB:F.pb,UBD:F.ubd,PBD:F.pbd,UBC:F.ubc,PBC:F.pbc,DATA:F.data,
     KL:N-A.nk,ND0:A.nd[0],NK:A.nk,ND1:A.nd[1],ND2:A.nd[2],ND3:A.nd[3],GODZ:gz,NB:nb,FREK:A.frK!=null?klFmt(A.frK,2)+"%":""};
   ZACH_OC.forEach(function(o,k){V["Z"+k]=A.zc[k]});
-  var Ls={LKL:[],LND0:[],LNK:L.filter(function(u){return u.nk.length}).map(function(u){return [{b:1,t:krotko(u)},{t:" ("+u.nk.join(", ")+")"}]}),
-    LND1:ndl(function(u){return u.nd.length===1}),LND2:ndl(function(u){return u.nd.length===2}),LND3:ndl(function(u){return u.nd.length>=3}),
+  var Ls={LKL:[],LND0:[],LNK:L.filter(function(u){return u.nk.length}).map(function(u){return [{b:1,t:krotko(u)},{t:" ("+u.nk.join(", ")+(u.nd.length?"; ndst: "+u.nd.join(", "):"")+")"}]}),
+    LND1:ndl(function(u){return !u.nk.length&&u.nd.length===1}),LND2:ndl(function(u){return !u.nk.length&&u.nd.length===2}),LND3:ndl(function(u){return !u.nk.length&&u.nd.length>=3}),
     LZ0:[],LZ1:[],LZ2:[],LZ3:[],LZ4:[],LZ5:[]};
   ZACH_OC.forEach(function(o,k){Ls["LZ"+k]=L.filter(function(u){return u.zi===k}).map(krotko)});
   Object.keys(Ls).forEach(function(k){var m="§"+k+"§",p=x.indexOf(m);if(p<0)return;
